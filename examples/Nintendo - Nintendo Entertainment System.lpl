@@ -1,0 +1,19 @@
+{
+  "version": "1.5",
+  "default_core_path": "/tmp/cores/fceumm_libretro.so",
+  "default_core_name": "FCEUmm",
+  "label_display_mode": 0,
+  "right_thumbnail_mode": 0,
+  "left_thumbnail_mode": 0,
+  "sort_mode": 0,
+  "items": [
+    {
+      "path": "/storage/roms/nes/Homebrew Example.nes",
+      "label": "Homebrew Example",
+      "core_path": "/tmp/cores/fceumm_libretro.so",
+      "core_name": "FCEUmm",
+      "crc32": "DETECT",
+      "db_name": "Nintendo - Nintendo Entertainment System.lpl"
+    }
+  ]
+}
