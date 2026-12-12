@@ -8,6 +8,7 @@ offline retro console that non-technical players can use, with **Lakka**.
 
 ## Latest changes
 
+**0.10.1** — fix: the menu clock showed UTC (newline in `.cache/timezone`).
 **0.10.0** — PC/DVI monitors (EDID with 1024x768 fallback + ready-made `uEnv-*.txt` variants), analog jack audio
 example, demo mode v3 with a one-shot test mode that tries 3 launch methods.
 **0.9.0** — experimental demo mode, opt-in (random videos after 3 min idle in the menu, back to the menu on any input).

@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 <!-- release.sh adds local release entries right below this line -->
 
+## [0.10.1] - 2026-12-13
+### Fixed
+- Wrong date/time in the RetroArch menu (UTC shown instead of local time): RetroArch 1.9.14 reads
+  `/storage/.cache/timezone` with `filestream_gets()` and keeps the trailing newline, so `TZ` became
+  `"Europe/Paris\n"`, which glibc does not recognise (falls back to UTC). The file is now written without a
+  trailing newline, like RetroArch's own timezone menu does.
+
 ## [0.10.0] - 2026-12-12
 ### Added
 - `config/uEnv-*.txt` variants: `auto` (`EDID:1024x768p60`), `tv` (720p60), 1024x768, 1280x1024, 1360x768,
@@ -82,6 +89,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   data partition growth.
 - README.
 
+[0.10.1]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.7.0...v0.8.0
