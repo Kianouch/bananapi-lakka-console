@@ -1,0 +1,17 @@
+*.img
+*.img.gz
+releases/
+current
+logs/
+mnt/
+tmp/
+storage/roms/
+storage/videos/
+storage/thumbnails/
+storage/system/
+storage/playlists/
+storage/joypads/
+storage/.cache/fakeclock*
+storage/.config/retroarch/
+/.cache/
+storage/wallpapers/
