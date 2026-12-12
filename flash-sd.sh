@@ -110,9 +110,10 @@ partprobe "$DEV"; udevadm settle; sleep 1
 e2fsck -f -y "$P2" || [ $? -le 1 ]
 resize2fs "$P2"
 
-step "uEnv.txt"
+step "uEnv.txt + uEnv-*.txt variants"
 mount "$P1" "$MNT/boot"
 cp "$UENV" "$MNT/boot/uEnv.txt"
+cp "$(dirname "$UENV")"/uEnv-*.txt "$MNT/boot/" 2>/dev/null || true
 cat "$MNT/boot/uEnv.txt"
 sync; umount "$MNT/boot"
 

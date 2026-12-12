@@ -6,6 +6,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 <!-- release.sh adds local release entries right below this line -->
 
+## [0.10.0] - 2026-12-12
+### Added
+- `config/uEnv-*.txt` variants: `auto` (`EDID:1024x768p60`), `tv` (720p60), 1024x768, 1280x1024, 1360x768,
+  1366x768, 1680x1050 — only modes present in the 3.4 kernel's tables. `flash-sd.sh` and `release.sh` copy them
+  next to `uEnv.txt` on the FAT partition.
+- `examples/asound-jack.conf`: analog jack output (`sunxicodec`) via `/storage/.config/asound.conf`.
+- Demo mode test mode (`attract.test`): one attempt per boot, launch methods A/B/C, per-method verbose logs,
+  winner saved in `attract.winner`; `attract-safe.cfg`.
+### Fixed
+- Demo mode started right after boot: idle time is now measured with `/proc/uptime` (immune to the
+  `fakeclock.sh` clock jump) and activity is stored as a timestamp instead of a file mtime.
+- Failure counter was reset by players that quit after a few seconds: a stop under 10 s is now a failure,
+  3 consecutive failures disable the demo, and attempts are at least 10 min apart.
+- RetroArch's own screensaver no longer kicks in before the demo while the demo is enabled.
+### Notes
+- 1440x900 is not in any kernel mode table: such monitors get their native mode through EDID only.
+
 ## [0.9.0] - 2026-12-12
 ### Added
 - Experimental demo ("attract") mode: `storage/.config/attract.sh` + `attract-retroarch.cfg`.
@@ -65,6 +82,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   data partition growth.
 - README.
 
+[0.10.0]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.6.0...v0.7.0

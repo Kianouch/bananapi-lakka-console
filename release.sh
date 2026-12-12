@@ -17,7 +17,9 @@ PREV=""
 CHANGES=$(mktemp)
 if [ -n "$PREV" ] && [ -d "releases/$PREV/storage" ]; then
   rsync -rlcn --delete --out-format='%n' storage/ "releases/$PREV/storage/" | grep -v '/$' > "$CHANGES" || true
-  cmp -s config/uEnv.txt "releases/$PREV/boot/uEnv.txt" || echo "boot/uEnv.txt" >> "$CHANGES"
+  for f in config/uEnv*.txt; do
+    cmp -s "$f" "releases/$PREV/boot/$(basename "$f")" || echo "boot/$(basename "$f")" >> "$CHANGES"
+  done
 else
   echo "(first release: everything)" > "$CHANGES"
 fi
@@ -27,7 +29,7 @@ fi
 LINK=()
 [ -d current/storage ] && LINK=(--link-dest="$BASE/current/storage/")
 rsync -a --chmod=a-w "${LINK[@]}" storage/ "$DEST/storage/"
-cp config/uEnv.txt "$DEST/boot/uEnv.txt"
+cp config/uEnv*.txt "$DEST/boot/"   # active uEnv.txt + uEnv-*.txt variants
 
 
 if [ -f CHANGELOG.md ]; then

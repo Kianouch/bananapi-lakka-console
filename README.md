@@ -8,9 +8,10 @@ offline retro console that non-technical players can use, with **Lakka**.
 
 ## Latest changes
 
+**0.10.0** — PC/DVI monitors (EDID with 1024x768 fallback + ready-made `uEnv-*.txt` variants), analog jack audio
+example, demo mode v3 with a one-shot test mode that tries 3 launch methods.
 **0.9.0** — experimental demo mode, opt-in (random videos after 3 min idle in the menu, back to the menu on any input).
 **0.8.0** — 11 menu looks with generated wallpapers, `theme.sh`.
-**0.7.0** — dated releases + `current` symlink, rollback, deploy over SSH.
 
 Full history: [CHANGELOG.md](CHANGELOG.md).
 
@@ -55,6 +56,32 @@ monitor, and the lightest mode for the Mali-400.
 The M1 is also picky about power: a weak charger or a thin/long micro-USB cable gives a black screen with the
 LED off. Use a good 5 V / 2 A supply and a short cable.
 
+## PC monitors (DVI / VGA): let EDID decide
+
+The default `uEnv.txt` (720p60) suits TVs. For a PC monitor, copy **`uEnv-auto.txt`** over `uEnv.txt` on the
+FAT partition (readable from any PC): `disp.screen0_output_mode=EDID:1024x768p60` reads the monitor's EDID
+(DDC goes through a passive HDMI→DVI adapter) and uses its native mode; if EDID cannot be read it falls back to
+1024x768 at 60 Hz, which every PC monitor accepts.
+
+Modes you can **force** must exist in the 3.4 kernel's tables (checked in the A20 build's kernel binary): the
+sunxi HDMI timing table (480p/576p, 720p, 1080i/p, 1360x768, 1280x1024) and the fbdev modedb/VESA tables
+(1024x768, 1280x1024, 1366x768, 1680x1050, 1280x800, 1920x1200…). **1440x900 is in none of them**: such a
+monitor only gets its native mode through EDID. Ready-made forced variants: `uEnv-tv.txt` (1280x720p60),
+`uEnv-1024x768.txt`, `uEnv-1280x1024.txt`, `uEnv-1360x768.txt`, `uEnv-1366x768.txt`, `uEnv-1680x1050.txt`.
+`hdmi.audio=EDID:0` keeps HDMI audio off when the sink (a DVI monitor) does not declare any, which keeps the
+signal plain DVI.
+
+**VGA** needs an **active** HDMI→VGA converter (ideally USB-powered); passive HDMI-VGA cables cannot work.
+No audio over VGA: use the jack.
+
+## Audio through the 3.5 mm jack
+
+The image's `/etc/asound.conf` sends the ALSA default device to HDMI (`sunxisndhdmi`). alsa-lib also reads
+`/storage/.config/asound.conf` **after** it (see `/usr/share/alsa/alsa.conf` in the image), and RetroArch's ALSA
+driver uses `default` when `audio_device` is empty, so copying [examples/asound-jack.conf](examples/asound-jack.conf)
+to `/storage/.config/asound.conf` moves the sound to the analog codec (`sunxicodec`). If there is no sound, check
+the card name with `aplay -l` and the volume with `amixer -c sunxicodec`.
+
 ## Light cores
 
 See [docs/cores.md](docs/cores.md): fceumm (NES), snes9x2005 (SNES), picodrive (Mega Drive / Master System),
@@ -64,7 +91,8 @@ Not recommended: N64, Dreamcast/Naomi, PSP, Saturn.
 ## Layout
 
 ```
-config/uEnv.txt                     boot parameters (720p60)
+config/uEnv.txt                     boot parameters (720p60, TV)
+config/uEnv-*.txt                   variants: auto (EDID, 1024x768 fallback), tv, 1024x768, 1280x1024, …
 storage/                            mirror of /storage on the device (your working draft)
   .config/retroarch-overrides.cfg   RetroArch keys applied on top of Lakka's default retroarch.cfg
   .config/autostart.sh              starts fakeclock.sh and attract.sh in the background
@@ -119,23 +147,27 @@ Values checked against RetroArch v1.9.14 (`menu/menu_defines.h`, `menu/drivers/x
 `xmb_menu_color_theme` 10 = wallpaper. With a shader pipeline > 0 and a colour theme ≠ 10 the wallpaper is
 not drawn, so wallpaper looks use pipeline 0. On the Mali-400, stick to the "simple" shaders.
 
-## Demo mode (experimental, v1)
+## Demo mode (experimental, v3)
 
-**Off by default.** To enable it on the console (over SSH):
+**Off by default.** On the console (over SSH): `touch /storage/.config/attract.enabled`, then `reboot`.
 
-```sh
-touch /storage/.config/attract.enabled
-reboot
-```
+In the menu, with no game loaded and no gamepad input for 180 s, `attract.sh` stops RetroArch and plays random
+`/storage/videos/*/*.mp4` with RetroArch's **built-in FFmpeg player** (a movie passed without `-L` switches to
+`CORE_TYPE_FFMPEG`, `retroarch.c` v1.9.14). Any gamepad input brings the menu back; a game counts as running
+when a `*_libretro.so` is mapped in the RetroArch process, so the demo never starts during a game.
+Timers use `/proc/uptime`, so the clock jump done by `fakeclock.sh` at boot does not matter.
 
-`rm /storage/.config/attract.enabled` then `reboot` turns it off again. Once enabled, in the menu, with no game loaded and no
-gamepad input for 180 s, `attract.sh` stops RetroArch and plays random `/storage/videos/*/*.mp4` with
-RetroArch's **built-in FFmpeg player**: `retroarch --appendconfig=attract-retroarch.cfg video.mp4` — a movie
-passed without `-L` switches to `CORE_TYPE_FFMPEG` (`retroarch.c`, v1.9.14, l. 5104-5121). Any gamepad input
-brings the menu back. A game counts as running when a `*_libretro.so` is mapped in the RetroArch process, so
-the demo never starts during a game. After 3 failures it disables itself (`attract.disabled`).
-Log: `/storage/logs/attract.log`. Short 640x480 H.264 clips (~800 kb/s) are a reasonable target for the A20.
-Not yet validated on every setup — feedback welcome.
+**Test mode** (`touch /storage/.config/attract.test` as well): 60 s idle, then **one** attempt per boot that
+tries three launch methods in turn — A `--appendconfig=attract-retroarch.cfg`, B the exact context of
+`retroarch.service` (transient unit via `systemd-run`, same environment files, full config), C = A plus
+`attract-safe.cfg` (no audio, no threaded video). The first one that keeps playing for 20 s is written to
+`.config/attract.winner` and used afterwards; then the demo disables itself. Logs: `/storage/logs/attract.log`
+and `attract-A.log` / `attract-B.log` / `attract-C.log` (`--verbose`).
+
+Normal mode: a video that stops in under 10 s is a failure, 3 consecutive failures disable the demo, at least
+10 min between attempts. While enabled, RetroArch's own screensaver is pushed to 600 s so it does not kick in
+first. Short 640x480 H.264 clips are a reasonable target for the A20. Not validated on hardware yet — feedback
+welcome.
 
 ## Credits
 
@@ -158,13 +190,16 @@ asdf288, lien et SHA-256 ci-dessus). Le dépôt ne contient que des scripts et d
 **aucune ROM ni aucun BIOS fourni**.
 
 - **Écran noir** : les anciens builds sortent en 720p **50 Hz**, refusé par beaucoup d'écrans PC.
-  `config/uEnv.txt` force le **720p60**, accepté partout. Vérifiez aussi l'alimentation (5 V 2 A, câble court).
+  `config/uEnv.txt` force le **720p60** (TV). Écran PC (DVI, ou VGA avec un adaptateur **actif**) : copier
+  `uEnv-auto.txt` sur `uEnv.txt` (EDID, repli 1024x768). 1440x900 ne peut venir que de l'EDID.
+- **Son par le jack** : copier `examples/asound-jack.conf` dans `/storage/.config/asound.conf`. Vérifiez aussi l'alimentation (5 V 2 A, câble court).
 - **Démarrage rapide** : `make-wallpapers.py` → jeux dans `storage/roms/<système>/` → `make-playlists.py` →
   `./release.sh "note"` → `sudo ./flash-sd.sh /dev/sdX`.
 - **Mises à jour** : `vim storage/…` → `./release.sh "note"` → `./deploy.sh <ip>` (M1 en réseau) ou reflash ;
   `./rollback.sh` pour revenir en arrière.
 - **Heure** : pas de pile RTC → `fakeclock.sh` mémorise l'heure toutes les 60 s ; fuseau dans `storage/.cache/timezone`.
 - **Looks** : 11 thèmes, `nouvel-an` par défaut, `theme.sh <nom>` sur la console.
-- **Mode démo** (expérimental, **désactivé par défaut**, `touch /storage/.config/attract.enabled` pour l'activer) : vidéos aléatoires après 3 min d'inactivité au menu, retour au menu à la
-  moindre touche, jamais pendant une partie, désactivation automatique après 3 échecs.
+- **Mode démo** (expérimental, **désactivé par défaut**, `touch /storage/.config/attract.enabled` pour l'activer) :
+  vidéos aléatoires après 3 min d'inactivité au menu, retour au menu à la moindre touche, jamais pendant une
+  partie. Mode test (`attract.test`) : une tentative par démarrage, 3 méthodes de lancement essayées, logs détaillés.
 - **Cœurs légers** : voir `docs/cores.md`.
