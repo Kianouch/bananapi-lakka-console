@@ -1,0 +1,4 @@
+#!/bin/sh
+# Lakka: run once at boot (oneshot service, before RetroArch). Never block.
+[ -x /storage/.config/fakeclock.sh ] && /storage/.config/fakeclock.sh >/dev/null 2>&1 &
+exit 0
