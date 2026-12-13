@@ -50,7 +50,8 @@ License: MIT ([LICENSE](LICENSE)); Lakka, RetroArch, cores and joypad profiles k
 
 | Version | Date | | What's new |
 |:--|:--:|:-:|:--|
-| **v0.11.0** 🆕 | 2026‑12‑13 ⁠-⁠ 04:12 | 🎬⁠🐛 | Demo videos finally play on the M1: one-byte fix for RetroArch's video player on 32-bit ARM, light clips, slideshow fallback |
+| **v0.11.1** 🆕 | 2026‑12‑13 ⁠-⁠ 14:59 | 🛠️⁠🕛 | Code cleanup (demo script keeps only the final mode), 3 releases kept, menu clock hidden |
+| v0.11.0 | 2026‑12‑13 ⁠-⁠ 04:12 | 🎬⁠🐛 | Demo videos finally play on the M1: one-byte fix for RetroArch's video player on 32-bit ARM, light clips, slideshow fallback |
 | v0.10.1 | 2026‑12‑13 ⁠-⁠ 00:06 | 🕛⁠🐛 | Menu clock no longer shows UTC |
 | v0.10.0 | 2026‑12‑12 ⁠-⁠ 23:55 | 🖥️⁠🔊 | PC monitor variants (EDID/VESA), jack audio, demo test mode |
 | v0.9.0 | 2026‑12‑12 ⁠-⁠ 22:30 | 🎬 | Experimental demo mode |

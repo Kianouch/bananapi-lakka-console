@@ -6,6 +6,7 @@ set -euo pipefail
 BASE="${BASE_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 cd "$BASE"
 NOTE="${1:-}"
+KEEP="${KEEP:-3}"   # number of releases kept (current's target is always kept)
 NAME=$(date +%Y-%m-%d_%H%M)
 DEST="releases/$NAME"
 [ -e "$DEST" ] && { echo "ERROR: $DEST already exists (wait a minute)" >&2; exit 1; }
@@ -64,6 +65,17 @@ fi
 
 chmod -R a-w "$DEST"
 ln -sfn "releases/$NAME" current
+
+# Pruning: keep the KEEP newest releases, never touch current's target
+# shellcheck disable=SC2012  # dated names, no special characters
+mapfile -t ALL < <(cd releases && ls -1d 20??-??-??_???? 2>/dev/null | sort)
+CUR=$(basename "$(readlink current)")
+for ((i = 0; i < ${#ALL[@]} - KEEP; i++)); do
+  r=${ALL[$i]}
+  [ "$r" = "$CUR" ] && continue
+  if [ -z "$r" ] || [ ! -d "$BASE/releases/$r" ]; then continue; fi
+  chmod -R u+w "$BASE/releases/$r" && rm -rf "${BASE:?}/releases/$r" && echo "pruned: releases/$r (KEEP=$KEEP)"
+done
 cat "$DEST/RELEASE"
 echo "current -> releases/$NAME"
 echo "Disk actually used by all releases: $(du -sh releases | cut -f1)"

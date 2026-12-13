@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 <!-- release.sh adds local release entries right below this line -->
 
+## [0.11.1] - 2026-12-13 - 14:59
+### Changed
+- `attract.sh` cleaned up: only the final demo mode is left, with the same behaviour as 0.11.0. The test mode,
+  the launch variants and `attract-safe.cfg` are gone. `attract.mode` (`video`/`slides`) replaces `attract.winner`.
+- `release.sh` keeps the 3 newest releases (`KEEP`) and never removes the one `current` points to.
+- Menu clock hidden by default (`menu_timedate_enable = "false"`): no RTC battery on the M1.
+### Fixed
+- shellcheck warnings in `flash-sd.sh`, `theme.sh`, `screen.sh`, `convert-videos.sh`.
+
 ## [0.11.0] - 2026-12-13 - 04:12
 ### Fixed
 - **Demo videos froze after ~3 frames on the M1, whatever the codec.** Root cause: in RetroArch 1.9.14
@@ -110,6 +119,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   data partition growth.
 - README.
 
+[0.11.1]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.9.0...v0.10.0

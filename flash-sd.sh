@@ -38,7 +38,7 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 step() { echo; echo "=== $* ==="; }
 
 # --- Safety checks (nothing is written before all of them pass) ---------------
-[ -d "$CURRENT/storage" ] && [ -f "$UENV" ] || die "no current release ($CURRENT): run ./release.sh first"
+{ [ -d "$CURRENT/storage" ] && [ -f "$UENV" ]; } || die "no current release ($CURRENT): run ./release.sh first"
 [ -f "$IMG" ] || die "Lakka image not found: $IMG"
 [ -b "$DEV" ] || die "$DEV is not a block device"
 NAME=$(basename "$DEV")
@@ -96,7 +96,7 @@ umount "$MNT/system"; umount "$MNT/boot"
 if [ -f "$OVERRIDES" ]; then
   grep -vE '^[[:space:]]*(#|$)' "$OVERRIDES" | while IFS= read -r line; do
     key=$(printf '%s' "$line" | sed 's/[[:space:]]*=.*//')
-    if grep -q "^[[:space:]]*$key[[:space:]]*=" "$CFG"; then
+    if grep -q "^[[:space:]]*${key}[[:space:]]*=" "$CFG"; then
       awk -v k="$key" -v l="$line" '$0 ~ "^[[:space:]]*" k "[[:space:]]*=" { if (!d) { print l; d=1 }; next } { print }' "$CFG" > "$CFG.2" && mv "$CFG.2" "$CFG"
     else
       printf '%s\n' "$line" >> "$CFG"

@@ -10,10 +10,14 @@ for f in videos/*/*.mp4; do
   [ -e "$f" ] || continue
   out="videos-lite/${f#videos/}"; mkdir -p "$(dirname "$out")"
   [ -s "$out" ] && continue
-  nice -n 15 ffmpeg -nostdin -hide_banner -loglevel error -y -i "$f" \
+  if nice -n 15 ffmpeg -nostdin -hide_banner -loglevel error -y -i "$f" \
     -vf "scale=-2:240:flags=bicubic,fps=30,format=yuv420p" \
     -c:v libx264 -profile:v baseline -level 3.0 -preset medium -crf 26 -maxrate 400k -bufsize 800k -g 60 \
-    -c:a libmp3lame -ar 44100 -ac 2 -b:a 96k -movflags +faststart "$out.tmp.mp4" \
-    && mv -f "$out.tmp.mp4" "$out" && n=$((n+1)) || { fail=$((fail+1)); rm -f "$out.tmp.mp4"; echo "FAIL $f"; }
+    -c:a libmp3lame -ar 44100 -ac 2 -b:a 96k -movflags +faststart "$out.tmp.mp4" &&
+    mv -f "$out.tmp.mp4" "$out"; then
+    n=$((n+1))
+  else
+    fail=$((fail+1)); rm -f "$out.tmp.mp4"; echo "FAIL $f"
+  fi
 done
 echo "converted=$n failed=$fail"

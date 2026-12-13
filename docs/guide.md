@@ -97,11 +97,15 @@ write-protected cards; you must type the device name (or pass `--yes`). It then 
 writes it, checks the KERNEL/SYSTEM md5, builds `retroarch.cfg` = image default + overrides, grows the data
 partition, installs `uEnv.txt` and copies `storage/`.
 
+`release.sh` keeps the 3 newest releases (`KEEP=3 ./release.sh "note"` to change it); the release `current` points to is never removed.
+
 ## Clock without RTC
 
 The M1 has no RTC battery, so an offline console boots on 1 January. `fakeclock.sh` restores the last saved
 time at boot and saves it every 60 s (atomic write). The clock is therefore late by the time the console was
 switched off; `flash-sd.sh` seeds it with the flash time. With a network cable, systemd-timesyncd fixes it.
+
+The menu clock is hidden (`menu_timedate_enable = "false"` in `retroarch-overrides.cfg`): without an RTC battery it is only as good as `fakeclock.sh`.
 
 ## Menu looks
 
@@ -154,6 +158,6 @@ Other details handled by `attract.sh`:
   (`driver_switch_enable=false` + an unknown driver name: `SET_HW_RENDER` is refused, RetroArch falls back to `gl`);
 - each clip is cut at 26 s and `load_dummy_on_core_shutdown=false`, so the bare menu never shows between clips;
 - RetroArch's own screensaver is pushed to 600 s while the demo is enabled;
-- 3 failed clips in a row → switches to a slideshow of `/storage/thumbnails/*/Named_Snaps/*.png`;
+- 3 failed clips in a row → switches to a slideshow (3 failed slides → demo disabled) of `/storage/thumbnails/*/Named_Snaps/*.png`;
 - config saved before the demo and restored before the menu comes back; logs in `/storage/logs/attract*.log`;
-- test mode (`attract.test`): one attempt per boot through the variants in `VARIANTS`, winner in `attract.winner`.
+- `attract.mode` holds `video` (default) or `slides`; delete it to go back to videos.

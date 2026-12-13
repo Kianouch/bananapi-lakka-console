@@ -22,7 +22,7 @@ cp "$CFG" "$tmp"
 while IFS= read -r line; do
   case "$line" in ''|'#'*) continue ;; esac
   key=$(printf '%s' "$line" | sed 's/[[:space:]]*=.*//')
-  if grep -q "^[[:space:]]*$key[[:space:]]*=" "$tmp"; then
+  if grep -q "^[[:space:]]*${key}[[:space:]]*=" "$tmp"; then
     awk -v k="$key" -v l="$line" '
       $0 ~ "^[[:space:]]*" k "[[:space:]]*=" { if (!done) { print l; done = 1 }; next }
       { print }' "$tmp" > "$tmp.2" && mv "$tmp.2" "$tmp"
