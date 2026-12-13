@@ -2,8 +2,9 @@
 # attract.sh — demo mode for Lakka on the Banana Pi M1 (busybox sh). Started in the background by autostart.sh.
 #
 # Opt-in: does nothing unless /storage/.config/attract.enabled exists.
-# In the menu (no game loaded), after IDLE s without gamepad input: stops RetroArch and plays random clips of
-# /storage/videos-lite/*/*.mp4 full screen with sound; any gamepad input brings the menu back. Never during a game.
+# In the menu (no game loaded), after IDLE s without any input: stops RetroArch and plays random clips of
+# /storage/videos-lite/*/*.mp4 full screen with sound; any key/button of any input device (even
+# an unconfigured gamepad or a keyboard), or plugging one in, brings the menu back. Never during a game.
 #
 # How the clips are played (each point fixes something seen on the real board):
 # - /storage/bin/retroarch-demo (see scripts/patch-retroarch-demo.sh): RetroArch 1.9.14 with a one-byte fix of the
@@ -50,16 +51,21 @@ SAVER_OFF=120
 mkdir -p /storage/logs
 
 # RetroArch binary for the demo: the fixed copy if intact (via the loader if /storage is noexec)
-RABIN=/usr/bin/retroarch
-if [ -f "$DEMO_BIN" ] && [ "$(sha256sum "$DEMO_BIN" | cut -d' ' -f1)" = "$DEMO_SHA" ]; then
-  if grep -q ' /storage .*noexec' /proc/mounts || [ ! -x "$DEMO_BIN" ]; then
-    RABIN="/usr/lib/ld-linux-armhf.so.3 $DEMO_BIN"
-  else
-    RABIN=$DEMO_BIN
+pick_binary() {
+  RABIN=/usr/bin/retroarch
+  if [ -f "$DEMO_BIN" ] && [ "$(sha256sum "$DEMO_BIN" | cut -d' ' -f1)" = "$DEMO_SHA" ]; then
+    if grep -q ' /storage .*noexec' /proc/mounts || [ ! -x "$DEMO_BIN" ]; then
+      RABIN="/usr/lib/ld-linux-armhf.so.3 $DEMO_BIN"
+    else
+      RABIN=$DEMO_BIN
+    fi
   fi
-fi
+}
 
-up() { cut -d. -f1 /proc/uptime; }
+# Cheap helpers: shell builtins only (no fork), they run every second during the demo.
+up() { read -r u _ < /proc/uptime; echo "${u%%.*}"; }
+now() { read -r NOW _ < /proc/uptime; NOW=${NOW%%.*}; }          # sets NOW, no subshell
+readv() { v=; { read -r v < "$1"; } 2>/dev/null; }                 # sets v = first line of $1 ('' if none)
 
 log() {
   if [ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 204800 ]; then mv -f "$LOG" "$LOG.1"; fi
@@ -73,20 +79,29 @@ set_saver() {  # $1 = seconds; only touches menu_screensaver_timeout (config + s
   done
 }
 
-mode() { m=$(cat "$MODEFILE" 2>/dev/null); [ "$m" = slides ] && echo slides || echo video; }
+mode() { readv "$MODEFILE"; [ "$v" = slides ] && echo slides || echo video; }
 
-# --- Gamepad activity -------------------------------------------------------------
-mark_activity() { up > "$ACT"; }
-last_activity() { v=$(cat "$ACT" 2>/dev/null); case "$v" in ''|*[!0-9]*) echo 0 ;; *) echo "$v" ;; esac; }
+# --- Input activity ---------------------------------------------------------------
+mark_activity() { now; echo "$NOW" > "$ACT"; }
+last_act() { readv "$ACT"; case "$v" in ''|*[!0-9]*) LAST_ACT=0 ;; *) LAST_ACT=$v ;; esac; }  # sets LAST_ACT
 
-WATCHED=" "
-watch_inputs() {  # one reader per input device, each event refreshes the activity timestamp
+WDIR=/tmp/attract.watch                 # one file per input device: pid of its reader
+NEWDEV=0
+watch_inputs() {  # one reader per input device (keyboards, configured or not gamepads...); every event
+                  # refreshes the activity timestamp. Re-run often: picks up devices plugged in later and
+                  # devices unplugged and plugged back. NEWDEV=1 if a reader was started.
+  NEWDEV=0
   for dev in /dev/input/event*; do
     [ -e "$dev" ] || continue
-    case "$WATCHED" in *" $dev "*) continue ;; esac
-    WATCHED="$WATCHED$dev "
-    ( while head -c 24 "$dev" > /dev/null 2>&1; do cut -d. -f1 /proc/uptime > "$ACT"; done ) &
-    log "watching $dev"
+    n=${dev##*/}; readv "$WDIR/$n"
+    if [ -n "$v" ] && kill -0 "$v" 2>/dev/null; then continue; fi
+    # at most one timestamp per second per device: a gamepad can send hundreds of events per second during a
+    # game, and the timestamp only needs 1 s resolution (events wait in the kernel buffer meanwhile)
+    ( while [ "$(head -c 16 "$dev" 2>/dev/null | wc -c)" -gt 0 ]; do
+        read -r u _ < /proc/uptime; echo "${u%%.*}" > "$ACT"; sleep 1
+      done ) &
+    echo $! > "$WDIR/$n"; NEWDEV=1
+    log "watching $dev ($(cat "/sys/class/input/$n/device/name" 2>/dev/null))"
   done
 }
 
@@ -118,27 +133,39 @@ stop_item() {
   DEMO_PID=""
 }
 
-cpu_ticks() { [ -n "$DEMO_PID" ] && awk '{print $14 + $15}' "/proc/$DEMO_PID/stat" 2>/dev/null || echo 0; }
+cpu_ticks() {  # sets TICKS = utime + stime of the player (fields 14 and 15 of /proc/PID/stat; comm has no spaces)
+  TICKS=0
+  [ -n "$DEMO_PID" ] && { read -r _ _ _ _ _ _ _ _ _ _ _ _ _ ut st _ < "/proc/$DEMO_PID/stat"; } 2>/dev/null &&
+    TICKS=$((ut + st))
+}
 
 # Plays one item. Returns 0 = played (end or cut), 1 = failure, 2 = gamepad input. PLAYED = seconds.
 play_one() {
-  vlog=/storage/logs/attract-$(mode).log; l0=0; [ -f "$vlog" ] && l0=$(wc -l < "$vlog")
-  secs=$CLIP_SECS; [ "$(mode)" = slides ] && secs=$SLIDE_SECS
-  start_item "$1" "$vlog"; t0=$(up); PLAYED=0; c0=-1; nextc=10
+  m=$(mode); vlog=/storage/logs/attract-$m.log; mark=/tmp/attract.logcheck
+  if [ -f "$vlog" ] && [ "$(wc -c < "$vlog")" -gt 1048576 ]; then mv -f "$vlog" "$vlog.1"; fi
+  b0=0; [ -f "$vlog" ] && b0=$(wc -c < "$vlog")
+  secs=$CLIP_SECS; [ "$m" = slides ] && secs=$SLIDE_SECS
+  start_item "$1" "$vlog"; now; t0=$NOW; PLAYED=0; c0=-1; nextc=10; : > "$mark"
   while :; do
     sleep 1
-    PLAYED=$(( $(up) - t0 ))
-    [ "$(last_activity)" -gt "$DEMO_START" ] && return 2
-    if tail -n +"$((l0 + 1))" "$vlog" 2>/dev/null | grep -qi 'deadlock'; then
-      log "\"deadlock\" in the log after ${PLAYED}s (frozen picture)"; stop_item; return 1
+    now; PLAYED=$((NOW - t0))
+    watch_inputs
+    if [ "$NEWDEV" = 1 ]; then log "input device plugged in during the demo"; stop_item; return 2; fi
+    last_act; if [ "$LAST_ACT" -gt "$DEMO_START" ]; then stop_item; return 2; fi
+    # shellcheck disable=SC3013  # busybox ash has -nt
+    if [ "$vlog" -nt "$mark" ]; then   # only read the log when RetroArch wrote to it
+      : > "$mark"
+      if tail -c +"$((b0 + 1))" "$vlog" 2>/dev/null | grep -qi 'deadlock'; then
+        log "\"deadlock\" in the log after ${PLAYED}s (frozen picture)"; stop_item; return 1
+      fi
     fi
     if ! kill -0 "$DEMO_PID" 2>/dev/null; then
       DEMO_PID=""
       [ "$PLAYED" -lt "$MIN_PLAY" ] && return 1
       return 0
     fi
-    if [ "$(mode)" = video ] && [ "$PLAYED" -ge "$nextc" ]; then
-      c=$(cpu_ticks)
+    if [ "$m" = video ] && [ "$PLAYED" -ge "$nextc" ]; then
+      cpu_ticks; c=$TICKS
       if [ "$c0" -ge 0 ] && [ $((c - c0)) -lt "$FREEZE_TICKS" ]; then
         log "almost no CPU ($((c - c0)) ticks) after ${PLAYED}s (frozen picture)"; stop_item; return 1
       fi
@@ -150,7 +177,7 @@ play_one() {
 
 # --- Demo session --------------------------------------------------------------------
 begin_demo() {
-  LAST_TRY=$(up)
+  now; LAST_TRY=$NOW
   log "demo: stopping RetroArch"
   systemctl stop retroarch
   sleep 1
@@ -158,7 +185,7 @@ begin_demo() {
   # shellcheck disable=SC1091
   [ -f /run/libreelec/retroarch.conf ] && . /run/libreelec/retroarch.conf
   export HOME=/storage ALSA_CARD LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-/usr/lib:/tmp/cores}"
-  DEMO_START=$(up)
+  now; DEMO_START=$NOW
 }
 
 restore() {
@@ -183,7 +210,7 @@ run_demo() {
     log "$(mode): $item"
     play_one "$item"; rc=$?
     case $rc in
-      2) log "gamepad input: back to the menu"; restore; return ;;
+      2) log "input: back to the menu"; restore; return ;;
       1) FAILS=$((FAILS + 1)); log "FAILURE $FAILS/3 after ${PLAYED}s ($item)"
          if [ "$FAILS" -ge 3 ]; then
            if [ "$(mode)" = video ]; then
@@ -201,15 +228,17 @@ run_demo() {
 # --- Main loop -----------------------------------------------------------------------
 LAST_TRY=-100000
 set_saver "$SAVER_ON"
+sleep "$BOOT_DELAY"                     # nothing heavy before RetroArch is up
+pick_binary
+mkdir -p "$WDIR"
 log "start (binary $RABIN, mode $(mode), boot delay ${BOOT_DELAY}s, idle ${IDLE}s, ${RETRY_GAP}s between demos)"
-sleep "$BOOT_DELAY"
 mark_activity
-last_scan=-1000
 while [ -f "$ENABLED" ]; do
-  if [ $(( $(up) - last_scan )) -ge 60 ]; then watch_inputs; last_scan=$(up); fi
+  watch_inputs
   sleep 5
-  [ $(( $(up) - $(last_activity) )) -ge "$IDLE" ] || continue
-  [ $(( $(up) - LAST_TRY )) -ge "$RETRY_GAP" ] || continue
+  now; last_act
+  [ $((NOW - LAST_ACT)) -ge "$IDLE" ] || continue
+  [ $((NOW - LAST_TRY)) -ge "$RETRY_GAP" ] || continue
   if [ -z "$(main_pid)" ]; then mark_activity; continue; fi
   if in_game; then mark_activity; continue; fi
   run_demo

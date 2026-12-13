@@ -20,8 +20,10 @@ running **Lakka** (A20 community build 3.7, RetroArch 1.9.14), ready for non-tec
 | 🖥️ | Forced 720p60 for TVs, EDID/VESA variants for PC monitors (DVI/VGA) |
 | 🔊 | HDMI audio, or the 3.5 mm jack |
 | 🕛 | Correct clock and timezone without an RTC battery |
-| 🎮 | Extra gamepad profiles, ready-made playlists, light cores for the A20 |
-| 🎨 | 11 menu looks with generated wallpapers |
+| 🎮 | Plug-and-play gamepads: 340+ extra profiles, kernel 3.4 fixes, auto profile for unknown pads; player 1/2 by plug order |
+| ⚡ | Fork-free background scripts: nothing steals CPU from the emulators |
+| 🕹️ | Ready-made playlists, box art + snapshots downloader, light cores for the A20 |
+| 🎨 | 12 menu looks: generated wallpapers, or flatux icons with a wallpaper per console |
 | 🎬 | Demo mode: game videos with sound after 3 min idle (opt-in), with a fix for RetroArch's video player freezing on 32-bit ARM (1.9.14 → 1.22.2, [details](docs/guide.md#why-the-built-in-player-froze-on-the-m1-and-why-a-basic-codec-was-not-enough)) |
 
 ## Quick start
@@ -50,7 +52,8 @@ License: MIT ([LICENSE](LICENSE)); Lakka, RetroArch, cores and joypad profiles k
 
 | Version | Date | | What's new |
 |:--|:--:|:-:|:--|
-| **v0.11.2** 🆕 | 2026‑12‑13 ⁠-⁠ 15:40 | 📚⁠🐛 | Docs: the video player bug affects RetroArch 1.9.14 → 1.22.2 on 32-bit ARM, fixed upstream after 1.22.2 |
+| **v0.12.0** 🆕 | 2026‑12‑13 ⁠-⁠ 16:05 | 🎮⁠⚡⁠🎨 | Plug-and-play gamepads (SDL_GameControllerDB profiles, kernel 3.4 fixes, auto profile + re-announce), any input leaves the demo, faster scripts, flatux look, game artwork downloader |
+| v0.11.2 | 2026‑12‑13 ⁠-⁠ 15:40 | 📚⁠🐛 | Docs: the video player bug affects RetroArch 1.9.14 → 1.22.2 on 32-bit ARM, fixed upstream after 1.22.2 |
 | v0.11.1 | 2026‑12‑13 ⁠-⁠ 14:59 | 🛠️⁠🕛 | Code cleanup (demo script keeps only the final mode), 3 releases kept, menu clock hidden |
 | v0.11.0 | 2026‑12‑13 ⁠-⁠ 04:12 | 🎬⁠🐛 | Demo videos finally play on the M1: one-byte fix for RetroArch's video player on 32-bit ARM, light clips, slideshow fallback |
 | v0.10.1 | 2026‑12‑13 ⁠-⁠ 00:06 | 🕛⁠🐛 | Menu clock no longer shows UTC |
@@ -65,4 +68,4 @@ License: MIT ([LICENSE](LICENSE)); Lakka, RetroArch, cores and joypad profiles k
 | v0.2.0 | 2026‑12‑12 ⁠-⁠ 18:40 | 🎮 | Menu combo, 4:3, 60 Hz, simplified menu |
 | v0.1.0 | 2026‑12‑12 ⁠-⁠ 18:05 | 🖥️ | Forced 720p60, safe SD flashing |
 
-<sub>🎬 demo · 🖥️ display · 🔊 audio · 🎮 gamepads & RetroArch · 🕛 clock · 🎨 looks · 🛠️ tooling · 📚 docs · 🐛 bug fix — full details in [CHANGELOG.md](CHANGELOG.md)</sub>
+<sub>🎬 demo · 🖥️ display · 🔊 audio · 🎮 gamepads & RetroArch · 🕛 clock · 🎨 looks · 🛠️ tooling · ⚡ performance · 📚 docs · 🐛 bug fix — full details in [CHANGELOG.md](CHANGELOG.md)</sub>

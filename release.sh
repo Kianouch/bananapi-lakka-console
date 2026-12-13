@@ -17,7 +17,7 @@ PREV=""
 [ -L current ] && PREV=$(basename "$(readlink current)")
 CHANGES=$(mktemp)
 if [ -n "$PREV" ] && [ -d "releases/$PREV/storage" ]; then
-  rsync -rlcn --delete --out-format='%n' storage/ "releases/$PREV/storage/" | grep -v '/$' > "$CHANGES" || true
+  rsync -rln --delete --out-format='%n' storage/ "releases/$PREV/storage/" | grep -v '/$' > "$CHANGES" || true
   for f in config/uEnv*.txt; do
     cmp -s "$f" "releases/$PREV/boot/$(basename "$f")" || echo "boot/$(basename "$f")" >> "$CHANGES"
   done

@@ -122,10 +122,60 @@ Values checked against RetroArch v1.9.14 (`menu/menu_defines.h`, `menu/drivers/x
 `xmb_menu_color_theme` 10 = wallpaper. With a shader pipeline > 0 and a colour theme ≠ 10 the wallpaper is
 not drawn, so wallpaper looks use pipeline 0. On the Mali-400, stick to the "simple" shaders.
 
+
+`flatux` look: `python3 scripts/make-look-flatux.py /path/to/retroarch-assets` copies the flatux icon set to
+`storage/assets/xmb/custom` (loaded by `xmb_theme = "7"`, Custom) and builds per-console "posterized" wallpapers
+(`menu_dynamic_wallpaper_enable`), cropped to 1280×720. `theme.sh flatux`; every other look sets
+`menu_dynamic_wallpaper_enable = "false"`. `scripts/preview-looks.py` renders simulated previews.
+
+## Gamepads: plug and play
+
+`sudo scripts/update-joypads.sh` fills `storage/joypads/udev/` (overlaid on the image's profiles):
+1. upstream RetroArch profiles missing from the image;
+2. `joypads-a20/udev/`: fixes for **kernel 3.4** — DS3 (USB) keeps the raw button order, DS4 v2 and DualSense
+   have no `hid-sony` support and use the generic HID order, and every profile for `0079:0011` (the DragonRise
+   chip of most cheap SNES pads and adapters) gets the SNES layout instead of Genesis/Saturn ones;
+3. `sdl_VVVV_PPPP.cfg`: every pad of [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB)
+   (Linux entries, zlib) whose vendor:product still has no profile, converted by `scripts/sdl2retroarch.py`
+   (SDL's Xbox-style positions → RetroArch's SNES-style ones; on the 112 pads that also have an official profile,
+   80 convert identically, the others mostly differ by an A/B or X/Y convention).
+
+On the console:
+- `joyauto.sh` (autostart): a pad that still matches nothing gets a generic SNES-style profile
+  (`auto_VVVV_PPPP.cfg`, 8 or ≥10 buttons, hat or axes), then is re-announced to RetroArch through udev, so it works
+  at once. ~20 s after RetroArch starts, all joysticks are re-announced once (dongles plugged in at boot are not
+  always seen). Players follow detection order: first pad = player 1, second = player 2. Log: `/storage/logs/joyauto.log`.
+- `inputlog.sh` (autostart): for 10 min after boot, logs USB ids, input devices, kernel and RetroArch autoconfig
+  messages, and the first event of each device, to `/storage/logs/input.log`.
+
+What works on this kernel (USB, no Bluetooth on the M1): Xbox 360 wired / wireless receiver (`xpad`), DS3, DS4,
+Switch-style wired pads (PowerA, Hori), 8BitDo, generic HID pads. Not: Xbox One / Series (no GIP in `xpad` 3.4),
+official Switch Pro (needs a handshake). DualSense: profile fixed, untested.
+
+## Game artwork
+
+`python3 scripts/fetch-thumbnails.py` downloads box art, title screens and snapshots from
+[libretro-thumbnails](https://github.com/libretro-thumbnails) for every playlist entry (tolerant name matching,
+best region, never overwrites, lists what it could not find), resized to 512 px wide for the Mali-400.
+`menu_thumbnails = "3"` (box art) and `menu_left_thumbnails = "1"` (snapshot) are in `retroarch-overrides.cfg`.
+Check near-name matches by eye; hand fixes go in an optional `overrides.json`.
+
+## Performance notes
+
+The console scripts run beside the emulators on a dual-core A20, so their loops avoid forks: `/proc/uptime`,
+pid files and `/proc/PID/stat` are read with shell builtins, and each input reader writes at most one timestamp
+per second (a pad can send hundreds of events per second in a game; measured in a simulation: 21,178 → 293 forks
+in 30 s at 100 events/s). The demo binary's SHA-256 is checked after the boot delay, not while RetroArch starts;
+the verbose player log is only read when it changed; diagnostics run under `nice`; `fakeclock.sh` no longer
+calls a global `sync` every minute. RetroArch settings are unchanged (nothing that alters games' picture,
+sound or latency). Autoconfig parsing happens in a RetroArch background task at hotplug, so the extra profiles
+do not block the menu.
+
 ## Demo mode (validated on hardware, v0.11)
 
 **Off by default.** After 3 min without input in the menu (no game loaded), random game videos play full screen
-with sound; any gamepad input brings the menu back. Never runs during a game (a game counts as running when a
+with sound; any key or button of any input device (even an unconfigured pad or a keyboard), or plugging one in,
+brings the menu back. Never runs during a game (a game counts as running when a
 `*_libretro.so` is mapped in the RetroArch process). Timers use `/proc/uptime`, so the `fakeclock.sh` jump at
 boot does not matter.
 

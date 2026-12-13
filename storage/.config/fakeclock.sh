@@ -13,5 +13,6 @@ if [ -s "$F" ]; then
 fi
 while :; do
   sleep 60
-  date +%s > "$F.tmp" && mv -f "$F.tmp" "$F" && sync
+  # no global sync: ext4 commits within 5 s anyway, and sync would flush every filesystem each minute
+  date +%s > "$F.tmp" && mv -f "$F.tmp" "$F"
 done

@@ -13,10 +13,19 @@ asdf288, lien et SHA-256 dans [guide.md](guide.md#base-image)). Le dépôt ne co
 - **Mises à jour** : `vim storage/…` → `./release.sh "note"` → `./deploy.sh <ip>` (M1 en réseau) ou reflash ;
   `./rollback.sh` pour revenir en arrière.
 - **Heure** : pas de pile RTC → `fakeclock.sh` mémorise l'heure toutes les 60 s ; fuseau dans `storage/.cache/timezone`.
-- **Looks** : 11 thèmes, `nouvel-an` par défaut, `theme.sh <nom>` sur la console.
+- **Looks** : 12 thèmes, `nouvel-an` par défaut (ou `flatux`), `theme.sh <nom>` sur la console.
 - **Mode démo** (**validé sur le M1**, désactivé par défaut) : vidéos aléatoires avec le son après 3 min
-  d'inactivité au menu, retour au menu à la moindre touche, jamais pendant une partie. Le lecteur vidéo de
+  d'inactivité au menu, retour au menu à la moindre touche (même manette non configurée ou clavier), jamais pendant une partie. Le lecteur vidéo de
   RetroArch 1.9.14 se figeait après ~3 images sur ARM 32 bits (modulo signé dans `video_buffer.c`, quel que soit
   le codec) : `scripts/patch-retroarch-demo.sh` crée sur la console une copie corrigée (1 octet, SHA-256 vérifié)
   utilisée uniquement par la démo. Le même bug est présent de RetroArch 1.9.14 à 1.22.2 sur ARM 32 bits ; il est corrigé dans la version de développement de RetroArch (après 1.22.2). Le script ne vise que le binaire de cette image Lakka. Vidéos : `scripts/convert-videos.sh`, puis `touch /storage/.config/attract.enabled`.
+- **Manettes plug and play** : `update-joypads.sh` ajoute les profils officiels manquants, des correctifs pour le
+  noyau 3.4 (DS3/DS4/DualSense, puce DragonRise `0079:0011` en disposition SNES) et des profils tirés de
+  SDL_GameControllerDB. Sur la console, `joyauto.sh` crée un profil SNES générique pour une manette inconnue et la
+  fait reconnaître aussitôt ; 1re manette = joueur 1, 2e = joueur 2. Journal de diagnostic : `input.log`.
+- **Look flatux** : `scripts/make-look-flatux.py <retroarch-assets>` puis `theme.sh flatux` (icônes flatux,
+  fond par console).
+- **Illustrations** : `scripts/fetch-thumbnails.py` télécharge jaquettes, écrans-titres et captures depuis
+  libretro-thumbnails (512 px de large max), jaquette en vignette principale + capture.
+- **Performances** : scripts sans fork dans leurs boucles (21 178 → 293 forks en 30 s avec une manette active).
 - **Cœurs légers** : voir `docs/cores.md`.

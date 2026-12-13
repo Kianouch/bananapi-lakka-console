@@ -48,3 +48,15 @@ for f in "$REPO"/udev/*.cfg; do
   added=$((added + 1))
 done
 echo "Profiles in image: $(wc -l < "$WORK/in-image.txt"), upstream: $(ls "$REPO"/udev/*.cfg | wc -l), added: $added"
+
+# 4. Fixes for this board's kernel 3.4 (DS3/DS4/DualSense button order, DragonRise 0079:0011 = SNES layout);
+#    same file names as the profiles they replace, so the /storage overlay hides the image's copy
+cp "$BASE"/joypads-a20/udev/*.cfg "$DEST/"
+echo "Kernel 3.4 overrides: $(ls "$BASE"/joypads-a20/udev/*.cfg | wc -l)"
+
+# 5. Every other pad known to SDL_GameControllerDB (Linux entries, zlib licence), only for vendor:product ids
+#    that still have no profile
+DB="$BASE/.cache/gamecontrollerdb.txt"
+curl -fsSL -o "$DB" https://raw.githubusercontent.com/mdqinc/SDL_GameControllerDB/master/gamecontrollerdb.txt
+rm -f "$DEST"/sdl_*.cfg
+python3 "$BASE/scripts/sdl2retroarch.py" "$DB" "$DEST" "$WORK/system/etc/retroarch-joypad-autoconfig/udev" "$DEST"

@@ -6,6 +6,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 <!-- release.sh adds local release entries right below this line -->
 
+## [0.12.0] - 2026-12-13 - 16:05
+### Added
+- Plug-and-play gamepads: `scripts/sdl2retroarch.py` turns SDL_GameControllerDB (Linux, zlib) into RetroArch udev
+  profiles for every pad that has none (341 at the time of writing); `joypads-a20/udev/` fixes profiles for the
+  board's kernel 3.4 (DS3 USB, DS4 v2, DualSense, DragonRise `0079:0011` = SNES layout); `update-joypads.sh` applies both.
+- `joyauto.sh`: generic SNES-style profile for an unknown pad, re-announced at once through udev; all joysticks
+  re-announced once ~20 s after RetroArch starts.
+- `inputlog.sh`: 10-minute input/USB diagnostics after boot (`/storage/logs/input.log`).
+- `flatux` look (`scripts/make-look-flatux.py`, `storage/themes/flatux.cfg`): flatux icons as the Custom XMB theme
+  and a wallpaper per console; `scripts/preview-looks.py` for simulated previews.
+- `scripts/fetch-thumbnails.py`: box art, title screens and snapshots from libretro-thumbnails for every playlist
+  entry (tolerant matching, 512 px); box art shown first, snapshot second (`retroarch-overrides.cfg`).
+### Changed
+- Demo: any key/button of any input device, even an unconfigured pad or a keyboard, or plugging one in, brings
+  the menu back (a pad plugged in during a clip used to be ignored).
+- Performance: builtins instead of forks in every loop, one activity timestamp per second per device
+  (21,178 → 293 forks in 30 s at 100 events/s; demo loop 773 → 198), SHA-256 check after the boot delay, player
+  log read only when it changed, diagnostics under `nice`, no global `sync` in `fakeclock.sh`, `release.sh`
+  compares size+mtime instead of checksumming every file.
+- Other looks set `menu_dynamic_wallpaper_enable = "false"`.
+
 ## [0.11.2] - 2026-12-13 - 15:40
 ### Documentation
 - The video player bug fixed in 0.11.0 is in every RetroArch release from 1.9.14 to 1.22.2 on 32-bit ARM; RetroArch's
@@ -125,6 +146,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   data partition growth.
 - README.
 
+[0.12.0]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.11.2...v0.12.0
 [0.11.2]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.10.1...v0.11.0
