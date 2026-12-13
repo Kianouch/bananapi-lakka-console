@@ -50,17 +50,17 @@ License: MIT ([LICENSE](LICENSE)); Lakka, RetroArch, cores and joypad profiles k
 
 | Version | Date | | What's new |
 |:--|:--:|:-:|:--|
-| **v0.11.0** 🆕 | 2026‑12‑13 | 🎬⁠🐛 | Demo videos finally play on the M1: one-byte fix for RetroArch's video player on 32-bit ARM, light clips, slideshow fallback |
-| v0.10.1 | 2026‑12‑13 | 🕛⁠🐛 | Menu clock no longer shows UTC |
-| v0.10.0 | 2026‑12‑12 | 🖥️⁠🔊 | PC monitor variants (EDID/VESA), jack audio, demo test mode |
-| v0.9.0 | 2026‑12‑12 | 🎬 | Experimental demo mode |
-| v0.8.0 | 2026‑12‑12 | 🎨 | 11 menu looks, generated wallpapers, `theme.sh` |
-| v0.7.0 | 2026‑12‑12 | 🛠️ | Dated releases, rollback, deploy over SSH |
-| v0.6.0 | 2026‑12‑12 | 🕛 | Clock without RTC battery, timezone |
-| v0.5.0 | 2026‑12‑12 | 🛠️ | Playlist generator |
-| v0.4.0 | 2026‑12‑12 | 🎮 | Extra gamepad profiles |
-| v0.3.0 | 2026‑12‑12 | 📚 | Recommended light cores |
-| v0.2.0 | 2026‑12‑12 | 🎮 | Menu combo, 4:3, 60 Hz, simplified menu |
-| v0.1.0 | 2026‑12‑12 | 🖥️ | Forced 720p60, safe SD flashing |
+| **v0.11.0** 🆕 | 2026‑12‑13 ⁠-⁠ 04:12 | 🎬⁠🐛 | Demo videos finally play on the M1: one-byte fix for RetroArch's video player on 32-bit ARM, light clips, slideshow fallback |
+| v0.10.1 | 2026‑12‑13 ⁠-⁠ 00:06 | 🕛⁠🐛 | Menu clock no longer shows UTC |
+| v0.10.0 | 2026‑12‑12 ⁠-⁠ 23:55 | 🖥️⁠🔊 | PC monitor variants (EDID/VESA), jack audio, demo test mode |
+| v0.9.0 | 2026‑12‑12 ⁠-⁠ 22:30 | 🎬 | Experimental demo mode |
+| v0.8.0 | 2026‑12‑12 ⁠-⁠ 21:50 | 🎨 | 11 menu looks, generated wallpapers, `theme.sh` |
+| v0.7.0 | 2026‑12‑12 ⁠-⁠ 21:15 | 🛠️ | Dated releases, rollback, deploy over SSH |
+| v0.6.0 | 2026‑12‑12 ⁠-⁠ 20:40 | 🕛 | Clock without RTC battery, timezone |
+| v0.5.0 | 2026‑12‑12 ⁠-⁠ 20:05 | 🛠️ | Playlist generator |
+| v0.4.0 | 2026‑12‑12 ⁠-⁠ 19:35 | 🎮 | Extra gamepad profiles |
+| v0.3.0 | 2026‑12‑12 ⁠-⁠ 19:10 | 📚 | Recommended light cores |
+| v0.2.0 | 2026‑12‑12 ⁠-⁠ 18:40 | 🎮 | Menu combo, 4:3, 60 Hz, simplified menu |
+| v0.1.0 | 2026‑12‑12 ⁠-⁠ 18:05 | 🖥️ | Forced 720p60, safe SD flashing |
 
 <sub>🎬 demo · 🖥️ display · 🔊 audio · 🎮 gamepads & RetroArch · 🕛 clock · 🎨 looks · 🛠️ tooling · 📚 docs · 🐛 bug fix — full details in [CHANGELOG.md](CHANGELOG.md)</sub>

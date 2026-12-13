@@ -6,7 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 <!-- release.sh adds local release entries right below this line -->
 
-## [0.11.0] - 2026-12-13
+## [0.11.0] - 2026-12-13 - 04:12
 ### Fixed
 - **Demo videos froze after ~3 frames on the M1, whatever the codec.** Root cause: in RetroArch 1.9.14
   `cores/libretro-ffmpeg/video_buffer.c`, `video_buffer_return_open_slot()` does `head--; head %= capacity;`
@@ -27,14 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - Demo uses `videos-lite` clips with sound by default (variant T); config saved before and restored after the demo.
 
-## [0.10.1] - 2026-12-13
+## [0.10.1] - 2026-12-13 - 00:06
 ### Fixed
 - Wrong date/time in the RetroArch menu (UTC shown instead of local time): RetroArch 1.9.14 reads
   `/storage/.cache/timezone` with `filestream_gets()` and keeps the trailing newline, so `TZ` became
   `"Europe/Paris\n"`, which glibc does not recognise (falls back to UTC). The file is now written without a
   trailing newline, like RetroArch's own timezone menu does.
 
-## [0.10.0] - 2026-12-12
+## [0.10.0] - 2026-12-12 - 23:55
 ### Added
 - `config/uEnv-*.txt` variants: `auto` (`EDID:1024x768p60`), `tv` (720p60), 1024x768, 1280x1024, 1360x768,
   1366x768, 1680x1050 — only modes present in the 3.4 kernel's tables. `flash-sd.sh` and `release.sh` copy them
@@ -51,7 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Notes
 - 1440x900 is not in any kernel mode table: such monitors get their native mode through EDID only.
 
-## [0.9.0] - 2026-12-12
+## [0.9.0] - 2026-12-12 - 22:30
 ### Added
 - Experimental demo ("attract") mode: `storage/.config/attract.sh` + `attract-retroarch.cfg`.
   After 180 s idle in the menu (no game loaded, no gamepad input) it plays random
@@ -61,7 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Changelog in Keep a Changelog format; README "Latest changes" section.
 - Credits for the A20 build: mh287 (asdf288 on GitHub), with links to the libretro forum thread and releases.
 
-## [0.8.0] - 2026-12-12
+## [0.8.0] - 2026-12-12 - 21:50
 ### Added
 - 11 menu looks (`storage/themes/*.cfg`): nouvel-an (default), noel, neige, neige-animee, synthwave,
   noir, neon, crt, pixel, ocean, coucher-soleil.
@@ -71,39 +71,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - XMB values checked against RetroArch v1.9.14: with a shader pipeline > 0 and a colour theme other than
   "wallpaper" (10), the wallpaper is not drawn, so wallpaper looks use pipeline 0.
 
-## [0.7.0] - 2026-12-12
+## [0.7.0] - 2026-12-12 - 21:15
 ### Added
 - Dated releases: `release.sh` (read-only snapshot, hardlinked to the previous one, `current` symlink),
   `rollback.sh`, and `deploy.sh` to push `current/` to a running M1 over SSH.
 ### Changed
 - `flash-sd.sh` now flashes from `current/`.
 
-## [0.6.0] - 2026-12-12
+## [0.6.0] - 2026-12-12 - 20:40
 ### Added
 - Clock for an offline board without RTC battery: `fakeclock.sh` (restore at boot, save every 60 s),
   started in the background by `autostart.sh`; `storage/.cache/timezone`.
 
-## [0.5.0] - 2026-12-12
+## [0.5.0] - 2026-12-12 - 20:05
 ### Added
 - `scripts/make-playlists.py`: builds RetroArch 1.9 playlists from `storage/roms/<system>/` with the right core.
 - `examples/` playlist with a fictional game.
 
-## [0.4.0] - 2026-12-12
+## [0.4.0] - 2026-12-12 - 19:35
 ### Added
 - `scripts/update-joypads.sh`: copies upstream RetroArch udev joypad profiles missing from the image
   into `storage/joypads/udev/` (about 100 extra pads with the 3.7 image).
 
-## [0.3.0] - 2026-12-12
+## [0.3.0] - 2026-12-12 - 19:10
 ### Added
 - `docs/cores.md`: recommended light cores per system for the A20.
 
-## [0.2.0] - 2026-12-12
+## [0.2.0] - 2026-12-12 - 18:40
 ### Added
 - `storage/.config/retroarch-overrides.cfg`: Start+Select menu combo, core aspect ratio (4:3 with
   black bars), overscan crop, smoothing, 60 Hz, simplified offline menu.
 - `flash-sd.sh` builds `retroarch.cfg` from the image's default plus these overrides.
 
-## [0.1.0] - 2026-12-12
+## [0.1.0] - 2026-12-12 - 18:05
 ### Added
 - `config/uEnv.txt` forcing 1280x720p60 (fixes the black screen caused by 720p50 on many monitors).
 - `flash-sd.sh`: SHA-256 check of the Lakka image, strict device checks, dd, md5 check of KERNEL/SYSTEM,
