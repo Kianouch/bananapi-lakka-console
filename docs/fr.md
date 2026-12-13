@@ -1,0 +1,22 @@
+# En français
+
+Transformer un **Banana Pi M1** en console rétro hors ligne sous **Lakka** (build communautaire 3.7 publié par
+asdf288, lien et SHA-256 dans [guide.md](guide.md#base-image)). Le dépôt ne contient que des scripts et de la configuration :
+**aucune ROM ni aucun BIOS fourni**.
+
+- **Écran noir** : les anciens builds sortent en 720p **50 Hz**, refusé par beaucoup d'écrans PC.
+  `config/uEnv.txt` force le **720p60** (TV). Écran PC (DVI, ou VGA avec un adaptateur **actif**) : copier
+  `uEnv-auto.txt` sur `uEnv.txt` (EDID, repli 1024x768). 1440x900 ne peut venir que de l'EDID.
+- **Son par le jack** : copier `examples/asound-jack.conf` dans `/storage/.config/asound.conf`. Vérifiez aussi l'alimentation (5 V 2 A, câble court).
+- **Démarrage rapide** : `make-wallpapers.py` → jeux dans `storage/roms/<système>/` → `make-playlists.py` →
+  `./release.sh "note"` → `sudo ./flash-sd.sh /dev/sdX`.
+- **Mises à jour** : `vim storage/…` → `./release.sh "note"` → `./deploy.sh <ip>` (M1 en réseau) ou reflash ;
+  `./rollback.sh` pour revenir en arrière.
+- **Heure** : pas de pile RTC → `fakeclock.sh` mémorise l'heure toutes les 60 s ; fuseau dans `storage/.cache/timezone`.
+- **Looks** : 11 thèmes, `nouvel-an` par défaut, `theme.sh <nom>` sur la console.
+- **Mode démo** (**validé sur le M1**, désactivé par défaut) : vidéos aléatoires avec le son après 3 min
+  d'inactivité au menu, retour au menu à la moindre touche, jamais pendant une partie. Le lecteur vidéo de
+  RetroArch 1.9.14 se figeait après ~3 images sur ARM 32 bits (modulo signé dans `video_buffer.c`, quel que soit
+  le codec) : `scripts/patch-retroarch-demo.sh` crée sur la console une copie corrigée (1 octet, SHA-256 vérifié)
+  utilisée uniquement par la démo. Vidéos : `scripts/convert-videos.sh`, puis `touch /storage/.config/attract.enabled`.
+- **Cœurs légers** : voir `docs/cores.md`.
