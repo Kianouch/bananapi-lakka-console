@@ -18,5 +18,5 @@ asdf288, lien et SHA-256 dans [guide.md](guide.md#base-image)). Le dépôt ne co
   d'inactivité au menu, retour au menu à la moindre touche, jamais pendant une partie. Le lecteur vidéo de
   RetroArch 1.9.14 se figeait après ~3 images sur ARM 32 bits (modulo signé dans `video_buffer.c`, quel que soit
   le codec) : `scripts/patch-retroarch-demo.sh` crée sur la console une copie corrigée (1 octet, SHA-256 vérifié)
-  utilisée uniquement par la démo. Vidéos : `scripts/convert-videos.sh`, puis `touch /storage/.config/attract.enabled`.
+  utilisée uniquement par la démo. Le même bug est présent de RetroArch 1.9.14 à 1.22.2 sur ARM 32 bits ; il est corrigé dans la version de développement de RetroArch (après 1.22.2). Le script ne vise que le binaire de cette image Lakka. Vidéos : `scripts/convert-videos.sh`, puis `touch /storage/.config/attract.enabled`.
 - **Cœurs légers** : voir `docs/cores.md`.

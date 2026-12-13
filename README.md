@@ -22,7 +22,7 @@ running **Lakka** (A20 community build 3.7, RetroArch 1.9.14), ready for non-tec
 | 🕛 | Correct clock and timezone without an RTC battery |
 | 🎮 | Extra gamepad profiles, ready-made playlists, light cores for the A20 |
 | 🎨 | 11 menu looks with generated wallpapers |
-| 🎬 | Demo mode: game videos with sound after 3 min idle (opt-in) |
+| 🎬 | Demo mode: game videos with sound after 3 min idle (opt-in), with a fix for RetroArch's video player freezing on 32-bit ARM (1.9.14 → 1.22.2, [details](docs/guide.md#why-the-built-in-player-froze-on-the-m1-and-why-a-basic-codec-was-not-enough)) |
 
 ## Quick start
 
@@ -50,7 +50,8 @@ License: MIT ([LICENSE](LICENSE)); Lakka, RetroArch, cores and joypad profiles k
 
 | Version | Date | | What's new |
 |:--|:--:|:-:|:--|
-| **v0.11.1** 🆕 | 2026‑12‑13 ⁠-⁠ 14:59 | 🛠️⁠🕛 | Code cleanup (demo script keeps only the final mode), 3 releases kept, menu clock hidden |
+| **v0.11.2** 🆕 | 2026‑12‑13 ⁠-⁠ 15:40 | 📚⁠🐛 | Docs: the video player bug affects RetroArch 1.9.14 → 1.22.2 on 32-bit ARM, fixed upstream after 1.22.2 |
+| v0.11.1 | 2026‑12‑13 ⁠-⁠ 14:59 | 🛠️⁠🕛 | Code cleanup (demo script keeps only the final mode), 3 releases kept, menu clock hidden |
 | v0.11.0 | 2026‑12‑13 ⁠-⁠ 04:12 | 🎬⁠🐛 | Demo videos finally play on the M1: one-byte fix for RetroArch's video player on 32-bit ARM, light clips, slideshow fallback |
 | v0.10.1 | 2026‑12‑13 ⁠-⁠ 00:06 | 🕛⁠🐛 | Menu clock no longer shows UTC |
 | v0.10.0 | 2026‑12‑12 ⁠-⁠ 23:55 | 🖥️⁠🔊 | PC monitor variants (EDID/VESA), jack audio, demo test mode |

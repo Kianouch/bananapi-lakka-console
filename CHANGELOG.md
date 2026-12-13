@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 <!-- release.sh adds local release entries right below this line -->
 
+## [0.11.2] - 2026-12-13 - 15:40
+### Documentation
+- The video player bug fixed in 0.11.0 is in every RetroArch release from 1.9.14 to 1.22.2 on 32-bit ARM; RetroArch's
+  development branch fixes it (`(head + capacity - 1) % capacity` in `ffmpeg_core.c`). `patch-retroarch-demo.sh`
+  only targets this Lakka A20 binary. Noted in `docs/guide.md`, `docs/fr.md` and the README.
+
 ## [0.11.1] - 2026-12-13 - 14:59
 ### Changed
 - `attract.sh` cleaned up: only the final demo mode is left, with the same behaviour as 0.11.0. The test mode,
@@ -119,6 +125,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   data partition growth.
 - README.
 
+[0.11.2]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/Kianouch/bananapi-lakka-console/compare/v0.10.0...v0.10.1

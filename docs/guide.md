@@ -153,6 +153,13 @@ of the exact binary of the Lakka A20 3.7 build (SHA-256 checked before and after
 touched: menu and games keep the stock binary; `attract.sh` only uses `/storage/bin/retroarch-demo` when its
 SHA-256 matches.
 
+**Affected versions:** the same code is in every RetroArch release from 1.9.14 to **1.22.2** (latest at the time of
+writing), so any build on **32-bit ARM** that plays videos with the built-in player (`libretro-ffmpeg`) can freeze the
+same way. RetroArch's development branch has since merged `video_buffer.c` into `ffmpeg_core.c` and computes
+`(head + capacity - 1) % capacity`, which fixes it: there is nothing to send upstream. `patch-retroarch-demo.sh`
+only targets the binary of this Lakka A20 image (it refuses any other SHA-256); for another build, the same
+`ldivmod` → `uldivmod` change applies, at a different offset.
+
 Other details handled by `attract.sh`:
 - the player's GL path crashes on the Mali-400, so `attract-swrender.cfg` forces software frames
   (`driver_switch_enable=false` + an unknown driver name: `SET_HW_RENDER` is refused, RetroArch falls back to `gl`);
