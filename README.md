@@ -8,6 +8,10 @@ offline retro console that non-technical players can use, with **Lakka**.
 
 ## Latest changes
 
+**0.11.0** — **demo mode works on the M1** 🎬: root cause found — a 32-bit bug in RetroArch 1.9.14's built-in
+video player froze every video after ~3 frames, whatever the codec. One-byte fix applied to a *copy* of RetroArch
+used only by the demo (`scripts/patch-retroarch-demo.sh`), light 240p clips (`scripts/convert-videos.sh`),
+software rendering, slideshow fallback.
 **0.10.1** — fix: the menu clock showed UTC (newline in `.cache/timezone`).
 **0.10.0** — PC/DVI monitors (EDID with 1024x768 fallback + ready-made `uEnv-*.txt` variants), analog jack audio
 example, demo mode v3 with a one-shot test mode that tries 3 launch methods.
@@ -98,7 +102,7 @@ storage/                            mirror of /storage on the device (your worki
   .config/retroarch-overrides.cfg   RetroArch keys applied on top of Lakka's default retroarch.cfg
   .config/autostart.sh              starts fakeclock.sh and attract.sh in the background
   .config/fakeclock.sh              clock kept across reboots (no RTC battery, no network)
-  .config/attract.sh                demo mode (experimental) + attract-retroarch.cfg
+  .config/attract.sh                demo mode + attract-*.cfg (see "Demo mode")
   .config/theme.sh                  switch menu look on the device
   .cache/timezone                   TIMEZONE=Europe/Paris (change it)
   themes/*.cfg                      11 menu looks
@@ -148,27 +152,45 @@ Values checked against RetroArch v1.9.14 (`menu/menu_defines.h`, `menu/drivers/x
 `xmb_menu_color_theme` 10 = wallpaper. With a shader pipeline > 0 and a colour theme ≠ 10 the wallpaper is
 not drawn, so wallpaper looks use pipeline 0. On the Mali-400, stick to the "simple" shaders.
 
-## Demo mode (experimental, v3)
+## Demo mode (validated on hardware, v0.11)
 
-**Off by default.** On the console (over SSH): `touch /storage/.config/attract.enabled`, then `reboot`.
+**Off by default.** After 3 min without input in the menu (no game loaded), random game videos play full screen
+with sound; any gamepad input brings the menu back. Never runs during a game (a game counts as running when a
+`*_libretro.so` is mapped in the RetroArch process). Timers use `/proc/uptime`, so the `fakeclock.sh` jump at
+boot does not matter.
 
-In the menu, with no game loaded and no gamepad input for 180 s, `attract.sh` stops RetroArch and plays random
-`/storage/videos/*/*.mp4` with RetroArch's **built-in FFmpeg player** (a movie passed without `-L` switches to
-`CORE_TYPE_FFMPEG`, `retroarch.c` v1.9.14). Any gamepad input brings the menu back; a game counts as running
-when a `*_libretro.so` is mapped in the RetroArch process, so the demo never starts during a game.
-Timers use `/proc/uptime`, so the clock jump done by `fakeclock.sh` at boot does not matter.
+Setup:
+1. On your PC: put clips in `storage/videos/<system>/*.mp4`, then run `scripts/convert-videos.sh` →
+   `storage/videos-lite/<system>/*.mp4` (H.264 Constrained Baseline 240p 30 fps + MP3). Release/flash as usual.
+2. On the console, over SSH, once: `sh /path/to/patch-retroarch-demo.sh` (copy it to `/storage` first) →
+   creates `/storage/bin/retroarch-demo`.
+3. `touch /storage/.config/attract.enabled`, then `reboot`.
 
-**Test mode** (`touch /storage/.config/attract.test` as well): 60 s idle, then **one** attempt per boot that
-tries three launch methods in turn — A `--appendconfig=attract-retroarch.cfg`, B the exact context of
-`retroarch.service` (transient unit via `systemd-run`, same environment files, full config), C = A plus
-`attract-safe.cfg` (no audio, no threaded video). The first one that keeps playing for 20 s is written to
-`.config/attract.winner` and used afterwards; then the demo disables itself. Logs: `/storage/logs/attract.log`
-and `attract-A.log` / `attract-B.log` / `attract-C.log` (`--verbose`).
+### Why the built-in player froze on the M1 (and why a basic codec was not enough)
 
-Normal mode: a video that stops in under 10 s is a failure, 3 consecutive failures disable the demo, at least
-10 min between attempts. While enabled, RetroArch's own screensaver is pushed to 600 s so it does not kick in
-first. Short 640x480 H.264 clips are a reasonable target for the A20. Not validated on hardware yet — feedback
-welcome.
+`cores/libretro-ffmpeg/video_buffer.c`, `video_buffer_return_open_slot()`:
+`head--; head %= capacity;` with `head` an `int64_t` and `capacity` a `size_t`. On 32-bit ARM `size_t` is 32 bits,
+so the `%` is done **signed**: `-1 % 4 == -1`. The decoder thread then reads `status[-1]`, never sees a free
+slot again and spins, while `retro_run()` waits forever for the next frame. It happens as soon as the 4-slot
+ring wraps (every packet ends with an `EAGAIN` that hands a slot back), i.e. after ~3 frames, with any codec,
+with or without audio, GL or software path. On 64-bit PCs the `%` is unsigned and `(2^64-1) % 4 == 3` happens to
+be correct, which is why it goes unnoticed. Reproduced off-device by running the Lakka A20 `retroarch` binary
+under `qemu-arm` (null video/audio, `--max-frames`): stock binary stuck before frame 60, patched binary plays.
+
+The fix changes the single `bl __aeabi_ldivmod` of that function into `bl __aeabi_uldivmod` (same calling
+convention, unsigned reduction gives the right slot). It is one byte, at file offset `0x272be4` (`0x1a` → `0x0b`),
+of the exact binary of the Lakka A20 3.7 build (SHA-256 checked before and after). `/usr/bin/retroarch` is never
+touched: menu and games keep the stock binary; `attract.sh` only uses `/storage/bin/retroarch-demo` when its
+SHA-256 matches.
+
+Other details handled by `attract.sh`:
+- the player's GL path crashes on the Mali-400, so `attract-swrender.cfg` forces software frames
+  (`driver_switch_enable=false` + an unknown driver name: `SET_HW_RENDER` is refused, RetroArch falls back to `gl`);
+- each clip is cut at 26 s and `load_dummy_on_core_shutdown=false`, so the bare menu never shows between clips;
+- RetroArch's own screensaver is pushed to 600 s while the demo is enabled;
+- 3 failed clips in a row → switches to a slideshow of `/storage/thumbnails/*/Named_Snaps/*.png`;
+- config saved before the demo and restored before the menu comes back; logs in `/storage/logs/attract*.log`;
+- test mode (`attract.test`): one attempt per boot through the variants in `VARIANTS`, winner in `attract.winner`.
 
 ## Credits
 
@@ -200,7 +222,9 @@ asdf288, lien et SHA-256 ci-dessus). Le dépôt ne contient que des scripts et d
   `./rollback.sh` pour revenir en arrière.
 - **Heure** : pas de pile RTC → `fakeclock.sh` mémorise l'heure toutes les 60 s ; fuseau dans `storage/.cache/timezone`.
 - **Looks** : 11 thèmes, `nouvel-an` par défaut, `theme.sh <nom>` sur la console.
-- **Mode démo** (expérimental, **désactivé par défaut**, `touch /storage/.config/attract.enabled` pour l'activer) :
-  vidéos aléatoires après 3 min d'inactivité au menu, retour au menu à la moindre touche, jamais pendant une
-  partie. Mode test (`attract.test`) : une tentative par démarrage, 3 méthodes de lancement essayées, logs détaillés.
+- **Mode démo** (**validé sur le M1**, désactivé par défaut) : vidéos aléatoires avec le son après 3 min
+  d'inactivité au menu, retour au menu à la moindre touche, jamais pendant une partie. Le lecteur vidéo de
+  RetroArch 1.9.14 se figeait après ~3 images sur ARM 32 bits (modulo signé dans `video_buffer.c`, quel que soit
+  le codec) : `scripts/patch-retroarch-demo.sh` crée sur la console une copie corrigée (1 octet, SHA-256 vérifié)
+  utilisée uniquement par la démo. Vidéos : `scripts/convert-videos.sh`, puis `touch /storage/.config/attract.enabled`.
 - **Cœurs légers** : voir `docs/cores.md`.

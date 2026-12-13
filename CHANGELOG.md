@@ -6,6 +6,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 <!-- release.sh adds local release entries right below this line -->
 
+## [0.11.0] - 2026-12-13
+### Fixed
+- **Demo videos froze after ~3 frames on the M1, whatever the codec.** Root cause: in RetroArch 1.9.14
+  `cores/libretro-ffmpeg/video_buffer.c`, `video_buffer_return_open_slot()` does `head--; head %= capacity;`
+  with `head` an `int64_t` and `capacity` a `size_t`; on 32-bit ARM the modulo is signed, `head` becomes -1,
+  the decoder spins on `status[-1]` and `retro_run()` waits forever. Harmless on 64-bit PCs, hence unnoticed.
+  Reproduced with the Lakka A20 binary under `qemu-arm`; fixed and validated on the real board.
+- Stars screensaver could start before the demo: it is pushed to 600 s while the demo is enabled.
+- Bare menu with the default background shown at the end of each clip: clips are cut at 26 s and
+  `load_dummy_on_core_shutdown=false` in the demo config.
+### Added
+- `scripts/patch-retroarch-demo.sh` (run on the console): creates `/storage/bin/retroarch-demo`, a copy of
+  `/usr/bin/retroarch` with one byte changed (`bl __aeabi_ldivmod` → `bl __aeabi_uldivmod`), SHA-256 checked
+  before and after. The stock binary is never modified; only the demo uses the copy.
+- `scripts/convert-videos.sh`: H.264 Constrained Baseline 240p 30 fps + MP3 clips into `storage/videos-lite/`.
+- `attract-swrender.cfg`: forces the player's software path (its GL path crashes on the Mali-400).
+- `attract-image.cfg` + slideshow fallback of `Named_Snaps` screenshots after 3 failed clips in a row.
+- Freeze detection in test mode (log scan + CPU time); test variants S/U/T/X/Y/P.
+### Changed
+- Demo uses `videos-lite` clips with sound by default (variant T); config saved before and restored after the demo.
+
 ## [0.10.1] - 2026-12-13
 ### Fixed
 - Wrong date/time in the RetroArch menu (UTC shown instead of local time): RetroArch 1.9.14 reads
