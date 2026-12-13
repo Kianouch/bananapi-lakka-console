@@ -1,4 +1,12 @@
-# bananapi-lakka-console
+# 🍌🎮 bananapi-lakka-console
+
+<p align="center">
+  <img alt="Banana Pi M1" src="https://img.shields.io/badge/board-Banana%20Pi%20M1-f7d117?style=for-the-badge">
+  <img alt="Lakka 3.7" src="https://img.shields.io/badge/Lakka-3.7%20(A20)-3b82f6?style=for-the-badge">
+  <img alt="RetroArch 1.9.14" src="https://img.shields.io/badge/RetroArch-1.9.14-555?style=for-the-badge">
+  <img alt="Latest release" src="https://img.shields.io/github/v/tag/Kianouch/bananapi-lakka-console?label=latest&style=for-the-badge&color=22c55e">
+  <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge">
+</p>
 
 Scripts and configuration that turn a **Banana Pi M1** (Allwinner A20, Mali-400) into an offline retro console
 running **Lakka** (A20 community build 3.7, RetroArch 1.9.14), ready for non-technical players.
@@ -6,13 +14,15 @@ running **Lakka** (A20 community build 3.7, RetroArch 1.9.14), ready for non-tec
 
 ## Features
 
-- One-command SD card flashing from dated, rollback-able releases
-- Display fixes: forced 720p60 for TVs, EDID/VESA variants for PC monitors (DVI/VGA)
-- Analog jack audio option
-- Clock without RTC battery, local timezone
-- Gamepad profiles, ready-made playlists, recommended light cores
-- 11 menu looks with generated wallpapers
-- Demo mode: game videos with sound after 3 min idle in the menu (opt-in, includes a fix for RetroArch's built-in player on 32-bit ARM)
+| | |
+|:-:|---|
+| 💾 | One-command SD card flashing from dated, rollback-able releases |
+| 🖥️ | Forced 720p60 for TVs, EDID/VESA variants for PC monitors (DVI/VGA) |
+| 🔊 | HDMI audio, or the 3.5 mm jack |
+| 🕛 | Correct clock and timezone without an RTC battery |
+| 🎮 | Extra gamepad profiles, ready-made playlists, light cores for the A20 |
+| 🎨 | 11 menu looks with generated wallpapers |
+| 🎬 | Demo mode: game videos with sound after 3 min idle (opt-in) |
 
 ## Quick start
 
@@ -24,7 +34,7 @@ git clone https://github.com/Kianouch/bananapi-lakka-console.git && cd bananapi-
 # download the Lakka image here (link + SHA-256: docs/guide.md#base-image)
 python3 scripts/make-wallpapers.py          # generate storage/wallpapers/*.png
 sudo scripts/update-joypads.sh              # optional: extra gamepad profiles
-# put your games in storage/roms/<system>/ (nes, snes, megadrive, mastersystem, gb, gbc, gba, psx, arcade, intellivision)
+# put your games in storage/roms/<system>/  (nes, snes, megadrive, gba, psx, arcade…)
 python3 scripts/make-playlists.py           # build storage/playlists/*.lpl
 ./release.sh "first build"                  # freeze storage/ into releases/…, point `current` at it
 sudo ./flash-sd.sh /dev/sdX                 # flash a card (7–130 GB) from current/
@@ -38,17 +48,19 @@ License: MIT ([LICENSE](LICENSE)); Lakka, RetroArch, cores and joypad profiles k
 
 ## Changelog
 
-- **0.11.0** (2026-12-13) — Demo mode works on the M1: fix for the built-in video player freezing on 32-bit ARM (`scripts/patch-retroarch-demo.sh`), light clips (`scripts/convert-videos.sh`), slideshow fallback.
-- **0.10.1** (2026-12-13) — Menu clock showed UTC: timezone file written without trailing newline.
-- **0.10.0** (2026-12-12) — PC monitor `uEnv-*.txt` variants (EDID/VESA), jack audio example, demo test mode.
-- **0.9.0** (2026-12-12) — Experimental demo mode (opt-in).
-- **0.8.0** (2026-12-12) — 11 menu looks, generated wallpapers, `theme.sh`.
-- **0.7.0** (2026-12-12) — Dated releases, rollback, deploy over SSH.
-- **0.6.0** (2026-12-12) — Clock without RTC (`fakeclock.sh`), timezone.
-- **0.5.0** (2026-12-12) — Playlist generator.
-- **0.4.0** (2026-12-12) — Extra gamepad profiles.
-- **0.3.0** (2026-12-12) — Recommended light cores.
-- **0.2.0** (2026-12-12) — RetroArch overrides (menu combo, 4:3, 60 Hz, simplified menu).
-- **0.1.0** (2026-12-12) — Forced 720p60, safe SD flashing script.
+| Version | Date | | What's new |
+|:--|:--:|:-:|:--|
+| **v0.11.0** 🆕 | 2026‑12‑13 | 🎬⁠🐛 | Demo videos finally play on the M1: one-byte fix for RetroArch's video player on 32-bit ARM, light clips, slideshow fallback |
+| v0.10.1 | 2026‑12‑13 | 🕛⁠🐛 | Menu clock no longer shows UTC |
+| v0.10.0 | 2026‑12‑12 | 🖥️⁠🔊 | PC monitor variants (EDID/VESA), jack audio, demo test mode |
+| v0.9.0 | 2026‑12‑12 | 🎬 | Experimental demo mode |
+| v0.8.0 | 2026‑12‑12 | 🎨 | 11 menu looks, generated wallpapers, `theme.sh` |
+| v0.7.0 | 2026‑12‑12 | 🛠️ | Dated releases, rollback, deploy over SSH |
+| v0.6.0 | 2026‑12‑12 | 🕛 | Clock without RTC battery, timezone |
+| v0.5.0 | 2026‑12‑12 | 🛠️ | Playlist generator |
+| v0.4.0 | 2026‑12‑12 | 🎮 | Extra gamepad profiles |
+| v0.3.0 | 2026‑12‑12 | 📚 | Recommended light cores |
+| v0.2.0 | 2026‑12‑12 | 🎮 | Menu combo, 4:3, 60 Hz, simplified menu |
+| v0.1.0 | 2026‑12‑12 | 🖥️ | Forced 720p60, safe SD flashing |
 
-Details: [CHANGELOG.md](CHANGELOG.md).
+<sub>🎬 demo · 🖥️ display · 🔊 audio · 🎮 gamepads & RetroArch · 🕛 clock · 🎨 looks · 🛠️ tooling · 📚 docs · 🐛 bug fix — full details in [CHANGELOG.md](CHANGELOG.md)</sub>
