@@ -37,15 +37,20 @@ SLIDES="/storage/thumbnails/*/Named_Snaps/*.png"
 DEMO_BIN=/storage/bin/retroarch-demo
 DEMO_SHA=4a49eb346c22d79549c7f10ccffb53adc1c99f05077f37011744fb25b6185823
 
-IDLE=${IDLE:-180}
+IDLE=${IDLE:-300}                      # 5 min sans toucher aux manettes (18/12 au soir : 2 min -> 5 min, la musique a le temps)
 BOOT_DELAY=${BOOT_DELAY:-60}
 RETRY_GAP=${RETRY_GAP:-600}
 CLIP_SECS=${CLIP_SECS:-26}
 SLIDE_SECS=${SLIDE_SECS:-8}
 MIN_PLAY=${MIN_PLAY:-10}
 FREEZE_TICKS=${FREEZE_TICKS:-30}       # less than 0.3 s of CPU in 5 s = frozen
-SAVER_ON=600
+SAVER_ON=0                             # 0 = économiseur de RetroArch coupé tant que la démo est active
 SAVER_OFF=120
+GAME_IDLE=${GAME_IDLE:-600}            # jeu en pause / sans personne depuis 10 min -> sauvegarde, on quitte, démo (18/12)
+APP_IDLE=${APP_IDLE:-$IDLE}            # appli Cocktails (Lutro) : même délai que le menu, rien à sauvegarder (22/12)
+STATES=/storage/savestates
+RESUME_LIST=$CONF/attract-resume.list  # sauvegardes .state.auto créées par cette règle (une par ligne), reprises 1 seule fois
+NOPARK=$CONF/attract-nopark.list       # jeux (nom du fichier sans extension) à ne jamais garer : pas de démo pendant ceux-là
 
 [ -f "$ENABLED" ] || exit 0
 mkdir -p /storage/logs
@@ -97,16 +102,112 @@ watch_inputs() {  # one reader per input device (keyboards, configured or not ga
     if [ -n "$v" ] && kill -0 "$v" 2>/dev/null; then continue; fi
     # at most one timestamp per second per device: a gamepad can send hundreds of events per second during a
     # game, and the timestamp only needs 1 s resolution (events wait in the kernel buffer meanwhile)
-    ( while [ "$(head -c 16 "$dev" 2>/dev/null | wc -c)" -gt 0 ]; do
-        read -r u _ < /proc/uptime; echo "${u%%.*}" > "$ACT"; sleep 1
-      done ) &
+    if [ -n "$PY" ]; then
+      # vrais gestes seulement (bouton enfoncé, grand mouvement de croix) : le bruit des manettes 2,4 GHz est ignoré
+      $PY "$CONF/attract-watch.py" "$dev" "$ACT" 2>/dev/null &
+    else
+      ( while [ "$(head -c 16 "$dev" 2>/dev/null | wc -c)" -gt 0 ]; do
+          read -r u _ < /proc/uptime; echo "${u%%.*}" > "$ACT"; sleep 1
+        done ) &
+    fi
     echo $! > "$WDIR/$n"; NEWDEV=1
     log "watching $dev ($(cat "/sys/class/input/$n/device/name" 2>/dev/null))"
   done
 }
 
 main_pid() { pidof retroarch | awk '{print $1}'; }
-in_game() { p=$(main_pid); [ -n "$p" ] && grep -q '_libretro\.so' "/proc/$p/maps" 2>/dev/null; }
+core_mapped() { p=$(main_pid); [ -n "$p" ] && grep -q '_libretro\.so' "/proc/$p/maps" 2>/dev/null; }
+# État demandé à RetroArch (commandes réseau, attract-status.py) : "CONTENTLESS", "PLAYING sys,nom,crc32=..", "PAUSED ..".
+# Un cœur peut rester en mémoire après « Quitter le jeu » : /proc/PID/maps seul croyait alors un jeu toujours chargé.
+ra_status() { ST=""; [ -n "$PY" ] && [ -f "$CONF/attract-status.py" ] && ST=$($PY "$CONF/attract-status.py" 2>/dev/null); }
+in_game() {
+  core_mapped || return 1                 # aucun cœur en mémoire : sûrement pas de jeu (et pas de python lancé)
+  ra_status
+  case "$ST" in
+    PLAYING*|PAUSED*) return 0 ;;
+    CONTENTLESS*) return 1 ;;
+  esac
+  return 0                                # pas de réponse : prudence, on fait comme si un jeu était chargé
+}
+st_name() {  # nom du contenu (fichier sans extension) tiré de $ST : "PLAYING sys,nom,crc32=xxx"
+  n=${ST#* }; n=${n#*,}; echo "${n%,crc32=*}"
+}
+ra_cmd() {  # $1 = commande réseau RetroArch (UDP local)
+  $PY -c "import socket,sys; socket.socket(socket.AF_INET,socket.SOCK_DGRAM).sendto(sys.argv[1].encode(),('127.0.0.1',55355))" "$1" 2>/dev/null
+}
+
+# --- Jeu abandonné : sauvegarde .state.auto, on quitte proprement, la démo peut partir ----------------------
+# Au prochain lancement du MÊME jeu, RetroArch recharge tout seul la sauvegarde (savestate_auto_load = true),
+# puis consume_resume la supprime : un jeu quitté normalement repart de zéro. La case 0 du joueur est préservée.
+park_game() {
+  [ -n "$PY" ] || { log "jeu abandonné mais pas de python : pas de sauvegarde, pas de démo"; return 1; }
+  name=$(st_name)
+  [ -n "$name" ] || { log "jeu abandonné mais nom illisible ($ST) : pas de démo"; return 1; }
+  if [ -f "$NOPARK" ] && grep -qxF "$name" "$NOPARK"; then
+    log "jeu abandonné « $name » mais exclu (attract-nopark.list) : pas de démo"; return 1
+  fi
+  mkdir -p "$STATES"
+  slot0="$STATES/$name.state"; keep=/tmp/attract-slot0.keep; rm -f "$keep"
+  [ -f "$slot0" ] && cp -f "$slot0" "$keep"
+  : > /tmp/attract-park.t0; sleep 1
+  log "jeu abandonné depuis ${GAME_IDLE}s : « $name » -> sauvegarde"
+  # RetroArch ignore SAVE_STATE / CLOSE_CONTENT quand son menu est ouvert (menu rapide d'un jeu en pause), et GET_STATUS
+  # ne dit pas si le menu est ouvert : 1er essai tel quel, sinon on ferme le menu (MENU_TOGGLE) et on réessaie.
+  ok=0; menu_closed=0
+  for try in 1 2; do
+    if [ $try = 2 ]; then log "pas de sauvegarde en 8 s : le menu du jeu est sûrement ouvert, on le ferme"; ra_cmd MENU_TOGGLE; menu_closed=1; sleep 3; fi
+    ra_cmd SAVE_STATE
+    i=0
+    while [ $i -lt 8 ]; do
+      sleep 1; i=$((i + 1))
+      if [ -n "$(find "$slot0" -newer /tmp/attract-park.t0 2>/dev/null)" ]; then sleep 2; ok=1; break; fi
+    done
+    [ "$ok" = 1 ] && break
+  done
+  if [ "$ok" != 1 ]; then
+    [ "$menu_closed" = 1 ] && ra_cmd MENU_TOGGLE                 # on remet le menu comme on l'a trouvé
+    log "sauvegarde de « $name » introuvable : on laisse le jeu tel quel, pas de démo"
+    rm -f "$keep"; return 1
+  fi
+  mv -f "$slot0" "$STATES/$name.state.auto"
+  if [ -f "$keep" ]; then mv -f "$keep" "$slot0"; fi       # la sauvegarde manuelle du joueur revient à sa place
+  grep -qxF "$name" "$RESUME_LIST" 2>/dev/null || echo "$name" >> "$RESUME_LIST"
+  sync
+  log "« $name » sauvegardé ($STATES/$name.state.auto), fermeture du jeu"
+  ra_cmd CLOSE_CONTENT
+  i=0; while [ $i -lt 15 ]; do sleep 1; i=$((i + 1)); ra_status; case "$ST" in CONTENTLESS*) break ;; esac; done
+  log "jeu fermé (${i}s, état : ${ST:-pas de réponse}) : SRAM et scores écrits"
+  return 0
+}
+
+# Appli Cocktails (cœur Lutro) : « Core does not support save states », donc park_game échouait et la démo ne partait
+# jamais. Rien à sauvegarder ici : l'appli écrit elle-même bar.txt 2 s après chaque coche. On la ferme et c'est tout.
+is_app() { case "$ST" in "PLAYING "[Ll]utro,*|"PAUSED "[Ll]utro,*) return 0 ;; esac; return 1; }
+close_app() {
+  ra_cmd CLOSE_CONTENT
+  i=0; while [ $i -lt 15 ]; do sleep 1; i=$((i + 1)); ra_status; case "$ST" in CONTENTLESS*) break ;; esac; done
+  sync
+  log "appli Cocktails fermée (${i}s, état : ${ST:-pas de réponse})"
+}
+
+RESUME_SEEN=""; RESUME_T=0
+consume_resume() {  # un jeu garé vient d'être relancé et repris : on retire sa sauvegarde (reprise une seule fois)
+  [ -s "$RESUME_LIST" ] && [ -n "$PY" ] || return 0
+  core_mapped || { RESUME_SEEN=""; return 0; }
+  now
+  [ $((NOW - RESUME_T)) -ge 10 ] || return 0             # au plus une question à RetroArch toutes les 10 s
+  RESUME_T=$NOW
+  ra_status
+  case "$ST" in PLAYING*|PAUSED*) ;; *) RESUME_SEEN=""; return 0 ;; esac
+  name=$(st_name)
+  grep -qxF "$name" "$RESUME_LIST" || return 0
+  if [ "$RESUME_SEEN" != "$name" ]; then RESUME_SEEN=$name; return 0; fi   # vu une 1re fois : on laisse le chargement finir
+  rm -f "$STATES/$name.state.auto"
+  grep -vxF "$name" "$RESUME_LIST" > "$RESUME_LIST.tmp"; mv -f "$RESUME_LIST.tmp" "$RESUME_LIST"
+  ra_cmd "SHOW_MSG Partie reprise là où elle s'était arrêtée. Pour recommencer : menu, Redémarrer"
+  log "« $name » relancé et repris : sauvegarde automatique retirée (la prochaine fois il repart de zéro)"
+  RESUME_SEEN=""
+}
 
 # --- One clip / slide ----------------------------------------------------------------
 DEMO_PID=""
@@ -231,16 +332,32 @@ set_saver "$SAVER_ON"
 sleep "$BOOT_DELAY"                     # nothing heavy before RetroArch is up
 pick_binary
 mkdir -p "$WDIR"
-log "start (binary $RABIN, mode $(mode), boot delay ${BOOT_DELAY}s, idle ${IDLE}s, ${RETRY_GAP}s between demos)"
+PY=""; for p in python python2 python3; do command -v "$p" >/dev/null 2>&1 && [ -f "$CONF/attract-watch.py" ] && { PY=$p; break; }; done
+log "start (binary $RABIN, mode $(mode), boot delay ${BOOT_DELAY}s, idle ${IDLE}s, ${RETRY_GAP}s between demos, activity ${PY:-shell})"
 mark_activity
 while [ -f "$ENABLED" ]; do
   watch_inputs
   sleep 5
+  consume_resume
   now; last_act
   [ $((NOW - LAST_ACT)) -ge "$IDLE" ] || continue
   [ $((NOW - LAST_TRY)) -ge "$RETRY_GAP" ] || continue
-  if [ -z "$(main_pid)" ]; then mark_activity; continue; fi
-  if in_game; then mark_activity; continue; fi
+  if [ -z "$(main_pid)" ]; then log "inactif mais RetroArch absent"; mark_activity; continue; fi
+  if in_game; then
+    idle=$((NOW - LAST_ACT))
+    if is_app; then
+      [ "$idle" -ge "$APP_IDLE" ] || continue
+      log "inactif ${idle}s dans l'appli Cocktails -> démo"
+      close_app; run_demo; mark_activity; continue
+    fi
+    if [ "$idle" -ge "$GAME_IDLE" ] && [ $((NOW - ${PARK_FAIL:-0})) -ge 600 ]; then
+      if park_game; then log "inactif ${idle}s (jeu sauvegardé et fermé) -> démo"; run_demo; mark_activity; continue; fi
+      PARK_FAIL=$NOW
+    fi
+    [ $((NOW - ${LAST_INGAME_LOG:-0})) -ge 600 ] && { log "inactif ${idle}s mais un jeu est chargé (${ST:-?}) : démo seulement après ${GAME_IDLE}s"; LAST_INGAME_LOG=$NOW; }
+    continue
+  fi
+  log "inactif $((NOW - LAST_ACT))s dans le menu (${ST:-pas de réponse}) -> démo"
   run_demo
   mark_activity
 done

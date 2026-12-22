@@ -18,13 +18,15 @@ running **Lakka** (A20 community build 3.7, RetroArch 1.9.14), ready for non-tec
 |:-:|---|
 | 💾 | One-command SD card flashing from dated, rollback-able releases |
 | 🖥️ | Forced 720p60 for TVs, EDID/VESA variants for PC monitors (DVI/VGA) |
-| 🔊 | HDMI audio, or the 3.5 mm jack |
+| 🔊 | HDMI and 3.5 mm jack audio, both at once or either one, with automatic fallback |
 | 🕛 | Correct clock and timezone without an RTC battery |
 | 🎮 | Plug-and-play gamepads: 340+ extra profiles, kernel 3.4 fixes, auto profile for unknown pads; player 1/2 by plug order |
 | ⚡ | Fork-free background scripts: nothing steals CPU from the emulators |
 | 🕹️ | Ready-made playlists, box art + snapshots downloader, light cores for the A20 |
 | 🎨 | 12 menu looks: generated wallpapers, or flatux icons with a wallpaper per console |
-| 🎬 | Demo mode: game videos with sound after 3 min idle (opt-in), with a fix for RetroArch's video player freezing on 32-bit ARM (1.9.14 → 1.22.2, [details](docs/guide.md#why-the-built-in-player-froze-on-the-m1-and-why-a-basic-codec-was-not-enough)) |
+| 🎬 | Demo mode: game videos with sound after 5 min idle (opt-in), even from an abandoned game (saved, then resumed), with a fix for RetroArch's video player freezing on 32-bit ARM (1.9.14 → 1.22.2, [details](docs/guide.md#why-the-built-in-player-froze-on-the-m1-and-why-a-basic-codec-was-not-enough)) |
+| 🍸 | [Cocktails app](docs/guide.md#cocktails-app) (in French): 241 recipes with their sources, "what can I make?", bartender quiz |
+| ⚙️ | Settings app: sound output and resolution with a gamepad, automatic rollback if the screen stays black |
 
 ## Quick start
 
@@ -52,7 +54,8 @@ License: MIT ([LICENSE](LICENSE)); Lakka, RetroArch, cores and joypad profiles k
 
 | Version | Date | | What's new |
 |:--|:--:|:-:|:--|
-| **v0.12.0** 🆕 | 2026‑12‑13 ⁠-⁠ 16:05 | 🎮⁠⚡⁠🎨 | Plug-and-play gamepads (SDL_GameControllerDB profiles, kernel 3.4 fixes, auto profile + re-announce), any input leaves the demo, faster scripts, flatux look, game artwork downloader |
+| **v0.13.0** 🆕 | 2026‑12‑22 ⁠-⁠ 23:49 | 🍸⁠🎬⁠🔊 | Cocktails app (241 sourced recipes, quiz), settings app, jack + HDMI sound together, menu music, demo after an abandoned game or app, boot-time self-repair |
+| v0.12.0 | 2026‑12‑13 ⁠-⁠ 16:05 | 🎮⁠⚡⁠🎨 | Plug-and-play gamepads (SDL_GameControllerDB profiles, kernel 3.4 fixes, auto profile + re-announce), any input leaves the demo, faster scripts, flatux look, game artwork downloader |
 | v0.11.2 | 2026‑12‑13 ⁠-⁠ 15:40 | 📚⁠🐛 | Docs: the video player bug affects RetroArch 1.9.14 → 1.22.2 on 32-bit ARM, fixed upstream after 1.22.2 |
 | v0.11.1 | 2026‑12‑13 ⁠-⁠ 14:59 | 🛠️⁠🕛 | Code cleanup (demo script keeps only the final mode), 3 releases kept, menu clock hidden |
 | v0.11.0 | 2026‑12‑13 ⁠-⁠ 04:12 | 🎬⁠🐛 | Demo videos finally play on the M1: one-byte fix for RetroArch's video player on 32-bit ARM, light clips, slideshow fallback |

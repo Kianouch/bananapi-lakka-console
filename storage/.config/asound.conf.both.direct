@@ -1,0 +1,40 @@
+# SANS MÉLANGEUR (repli de son.sh si le mélangeur dmix échoue au test de démarrage).
+# Son en même temps sur la prise jack (sunxicodec) ET le HDMI (sunxisndhdmi). Écrit par son.sh (mode both).
+# Lu par alsa-lib après /etc/asound.conf (qui force le HDMI) : remplace le défaut.
+# Chaîne : default (plug : conversion format/fréquence) -> route (stéréo dupliquée sur 4 voies) -> multi (2 cartes).
+pcm.!default {
+	type plug
+	slave.pcm "jackhdmi"
+}
+
+pcm.jackhdmi {
+	type route
+	slave.pcm "jackhdmi_multi"
+	slave.channels 4
+	ttable.0.0 1	# gauche -> jack gauche
+	ttable.1.1 1	# droite -> jack droite
+	ttable.0.2 1	# gauche -> HDMI gauche
+	ttable.1.3 1	# droite -> HDMI droite
+}
+
+pcm.jackhdmi_multi {
+	type multi
+	slaves.a.pcm "hw:sunxicodec"
+	slaves.a.channels 2
+	slaves.b.pcm "hw:sunxisndhdmi"
+	slaves.b.channels 2
+	bindings.0.slave a
+	bindings.0.channel 0
+	bindings.1.slave a
+	bindings.1.channel 1
+	bindings.2.slave b
+	bindings.2.channel 0
+	bindings.3.slave b
+	bindings.3.channel 1
+}
+
+# volume : celui du jack (le HDMI n'a pas de mixer)
+ctl.!default {
+	type hw
+	card sunxicodec
+}

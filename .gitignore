@@ -5,7 +5,10 @@ current
 logs/
 mnt/
 tmp/
-storage/roms/
+storage/roms/*
+!storage/roms/bar/
+!storage/roms/reglages/
+storage/roms/bar/bar.*
 storage/videos/
 storage/thumbnails/
 storage/system/
@@ -16,3 +19,4 @@ storage/.config/retroarch/
 /.cache/
 storage/wallpapers/
 storage/assets/
+previews/

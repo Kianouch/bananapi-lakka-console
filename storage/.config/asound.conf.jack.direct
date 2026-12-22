@@ -1,0 +1,13 @@
+# SANS MÉLANGEUR (repli de son.sh si le mélangeur dmix échoue au test de démarrage).
+# Son par la prise jack 3,5 mm seule (codec analogique de l'A20). Écrit par son.sh (mode jack).
+# Lu par alsa-lib APRÈS /etc/asound.conf (cf. /usr/share/alsa/alsa.conf de Lakka) : remplace le défaut.
+# Pour changer : son.sh both | jack | hdmi (en SSH), puis systemctl restart retroarch.
+pcm.!default {
+	type hw
+	card sunxicodec
+}
+
+ctl.!default {
+	type hw
+	card sunxicodec
+}

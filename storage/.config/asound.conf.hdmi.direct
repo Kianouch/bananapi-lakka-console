@@ -1,0 +1,10 @@
+# SANS MÉLANGEUR (repli de son.sh si le mélangeur dmix échoue au test de démarrage).
+# Son par le HDMI seulement (comme l'image Lakka d'origine). Écrit par son.sh (mode hdmi).
+pcm.!default {
+	type plug
+	slave.pcm "hw:sunxisndhdmi"
+}
+ctl.!default {
+	type hw
+	card sunxisndhdmi
+}

@@ -6,6 +6,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 <!-- release.sh adds local release entries right below this line -->
 
+## [0.13.0] - 2026-12-22 - 23:49
+### Added
+- Cocktails app (`storage/roms/bar`, Lua for the Lutro core, in French): 241 recipes, each showing its source,
+  search by available ingredients or by spirit, the French bartender exam list, a quiz.
+- Settings app (`storage/roms/reglages` + `reglages.sh`): sound output and resolution, reverted if nobody confirms.
+- `son.sh`: jack + HDMI at the same time (default), or one of them, with ALSA mixing, self-test and fallback.
+- `musique-menu.sh` / `musique-touches.py`: shuffled MP3s in the menu (your own files), previous/next on L2/R2.
+- `screen.sh`: next display mode after two short power cycles. `garde.sh`: boot-time repair of truncated files.
+- `health.sh`, `padcapture.sh`: power/temperature log and raw gamepad capture for diagnostics.
+- `scripts/bar-test.sh`, `scripts/bar-fonts.py`: run the app off-device under qemu-arm; build its bitmap fonts.
+### Changed
+- Demo after 5 min instead of 3; gamepad noise no longer counts as activity (`attract-watch.py`).
+- A game left alone for 10 min is saved and closed, the demo starts, and the game resumes at its next launch.
+- `joyauto.sh` rejects a vendor:product profile that does not fit the real pad. Clock saved every 5 min.
+### Fixed
+- The demo never started from the Cocktails app: Lutro has no save states, so the app is now simply closed
+  (tested under qemu-arm, not yet on the board).
+- A core left in memory after "Close Content" no longer blocks the demo.
+
 ## [0.12.0] - 2026-12-13 - 16:05
 ### Added
 - Plug-and-play gamepads: `scripts/sdl2retroarch.py` turns SDL_GameControllerDB (Linux, zlib) into RetroArch udev

@@ -1,0 +1,24 @@
+# Son par le HDMI seulement, AVEC MÉLANGEUR (dmix, 18/12 : RetroArch + musique du menu en même temps).
+# Écrit par son.sh (mode hdmi). Repli sans mélangeur : asound.conf.hdmi.direct.
+pcm.!default {
+	type plug
+	slave.pcm "dmix_hdmi"
+}
+
+pcm.dmix_hdmi {
+	type dmix
+	ipc_key 5102
+	ipc_perm 0666
+	slave {
+		pcm "hw:sunxisndhdmi"
+		rate 48000
+		channels 2
+		period_size 768
+		buffer_size 3072
+	}
+}
+
+ctl.!default {
+	type hw
+	card sunxisndhdmi
+}

@@ -1,0 +1,24 @@
+Cocktails — l'appli du bar de la console (Lutro, déjà fourni par Lakka)
+
+Sur la console : onglet « Bar » > Cocktails.
+  Croix : bouger    A : choisir / cocher    B : retour    L / R : page    X / Y : lettre    Start : surprends-moi
+  Home (ou Start+Select) : menu de la console, pour quitter.
+
+Fichiers (modifiables avec vim, sur le PC dans storage/roms/bar/, puis release + update-sd) :
+  data/ingredients.lua    les ingrédients, par rubrique (id, nom, degré)
+  data/cocktails.lua      les recettes (doses en cl, étapes, verre, goût, note, source, examen)
+  data/equivalences.lua   les remplacements acceptés (ex. sucre à la place du sirop de sucre)
+  bar.txt                 ce qui est coché dans « Contenu du bar » : écrit par l'appli SUR LA CARTE,
+                          jamais livré par une release (update-sd.sh ne l'écrase donc pas)
+  fonts/                  polices générées par scripts/bar-fonts.py (ne pas modifier à la main)
+
+Sources des doses (affichées en bas de chaque fiche), par ordre de priorité :
+  1. école française : Socle des cocktails de référence (2025), Carnet APEB (2020), liste des Barmen de France (2012)
+  2. IBA, liste officielle (et sa liste de 2011)   3. The Savoy Cocktail Book (Londres, 1930)
+  « Programme de l'examen » = liste du livret officiel de la mention complémentaire barman (2008) et tirage de 2012.
+  examen = "L" : sur la liste du livret, mais dose tirée d'une autre publication (« dose non officielle »).
+  Pas de source fiable = pas de recette : ne rien ajouter à l'instinct. Seule exception : creation = "…" (idée maison).
+
+La force (léger / moyen / costaud) est calculée avec les degrés de ingredients.lua :
+  1 unité d'alcool = 10 g d'alcool pur ; léger < 1,2 unité, moyen < 2,2, costaud au-delà.
+Tester sur un PC sans le Pi : scripts/bar-test.sh (voir l'en-tête du script).

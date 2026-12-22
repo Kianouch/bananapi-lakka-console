@@ -1,0 +1,19 @@
+{
+  "version": "1.5",
+  "default_core_path": "/tmp/cores/lutro_libretro.so",
+  "default_core_name": "Lua Engine (Lutro)",
+  "label_display_mode": 0,
+  "right_thumbnail_mode": 0,
+  "left_thumbnail_mode": 0,
+  "sort_mode": 0,
+  "items": [
+    {
+      "path": "/storage/roms/bar/main.lua",
+      "label": "Cocktails",
+      "core_path": "/tmp/cores/lutro_libretro.so",
+      "core_name": "Lua Engine (Lutro)",
+      "crc32": "DETECT",
+      "db_name": "Bar.lpl"
+    }
+  ]
+}

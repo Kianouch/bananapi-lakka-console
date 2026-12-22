@@ -1,0 +1,24 @@
+# Son par la prise jack 3,5 mm seule, AVEC MÉLANGEUR (dmix, 18/12 : RetroArch + musique du menu en même temps).
+# Écrit par son.sh (mode jack). Repli sans mélangeur : asound.conf.jack.direct.
+pcm.!default {
+	type plug
+	slave.pcm "dmix_jack"
+}
+
+pcm.dmix_jack {
+	type dmix
+	ipc_key 5101
+	ipc_perm 0666
+	slave {
+		pcm "hw:sunxicodec"
+		rate 48000
+		channels 2
+		period_size 768
+		buffer_size 3072
+	}
+}
+
+ctl.!default {
+	type hw
+	card sunxicodec
+}

@@ -45,12 +45,15 @@ signal plain DVI.
 **VGA** needs an **active** HDMI→VGA converter (ideally USB-powered); passive HDMI-VGA cables cannot work.
 No audio over VGA: use the jack.
 
-## Audio through the 3.5 mm jack
+## Audio
+
+`son.sh both | jack | hdmi` (over SSH, or the settings app) picks the output; `both` is the default. The choice is
+re-applied at boot, with a fallback to the other card if one is missing. How it works:
 
 The image's `/etc/asound.conf` sends the ALSA default device to HDMI (`sunxisndhdmi`). alsa-lib also reads
 `/storage/.config/asound.conf` **after** it (see `/usr/share/alsa/alsa.conf` in the image), and RetroArch's ALSA
-driver uses `default` when `audio_device` is empty, so copying [examples/asound-jack.conf](../examples/asound-jack.conf)
-to `/storage/.config/asound.conf` moves the sound to the analog codec (`sunxicodec`). If there is no sound, check
+driver uses `default` when `audio_device` is empty, so `son.sh` copies one of the `asound.conf.*` files
+to `/storage/.config/asound.conf` (`sunxicodec` = analog codec, the jack). If there is no sound, check
 the card name with `aplay -l` and the volume with `amixer -c sunxicodec`.
 
 ## Light cores
@@ -69,6 +72,11 @@ storage/                            mirror of /storage on the device (your worki
   .config/autostart.sh              starts fakeclock.sh and attract.sh in the background
   .config/fakeclock.sh              clock kept across reboots (no RTC battery, no network)
   .config/attract.sh                demo mode + attract-*.cfg (see "Demo mode")
+  .config/son.sh, asound.conf.*     sound output (jack, HDMI or both)
+  .config/reglages.sh, screen.sh    settings app back end, display mode change without a PC
+  .config/musique-menu.sh           menu music (put MP3s in /storage/musique-menu)
+  .config/garde.sh, health.sh       boot-time repair (from .config/reference/, if you create it), power/temperature log
+  roms/bar, roms/reglages           Lutro apps: cocktails, settings
   .config/theme.sh                  switch menu look on the device
   .cache/timezone                   TIMEZONE=Europe/Paris (change it)
   themes/*.cfg                      11 menu looks
@@ -102,7 +110,7 @@ partition, installs `uEnv.txt` and copies `storage/`.
 ## Clock without RTC
 
 The M1 has no RTC battery, so an offline console boots on 1 January. `fakeclock.sh` restores the last saved
-time at boot and saves it every 60 s (atomic write). The clock is therefore late by the time the console was
+time at boot and saves it every 5 min (atomic write). The clock is therefore late by the time the console was
 switched off; `flash-sd.sh` seeds it with the flash time. With a network cable, systemd-timesyncd fixes it.
 
 The menu clock is hidden (`menu_timedate_enable = "false"` in `retroarch-overrides.cfg`): without an RTC battery it is only as good as `fakeclock.sh`.
@@ -152,6 +160,16 @@ What works on this kernel (USB, no Bluetooth on the M1): Xbox 360 wired / wirele
 Switch-style wired pads (PowerA, Hori), 8BitDo, generic HID pads. Not: Xbox One / Series (no GIP in `xpad` 3.4),
 official Switch Pro (needs a handshake). DualSense: profile fixed, untested.
 
+## Cocktails app
+
+![Cocktails app](cocktails.png)
+
+`storage/roms/bar` is a small Lua app (in French) for the Lutro core already in the image. Tick what is in the bar,
+and it lists what you can make. Every recipe shows its source (French bartending school documents, IBA, The Savoy
+Cocktail Book…); the only exception is marked as a house creation. Data files are plain Lua in `data/`.
+Copy [examples/Bar.lpl](../examples/Bar.lpl) to `storage/playlists/` to get a "Bar" tab. The settings app
+(`storage/roms/reglages/main.lua`) is added the same way. Tested under qemu-arm with `scripts/bar-test.sh`.
+
 ## Game artwork
 
 `python3 scripts/fetch-thumbnails.py` downloads box art, title screens and snapshots from
@@ -173,10 +191,10 @@ do not block the menu.
 
 ## Demo mode (validated on hardware, v0.11)
 
-**Off by default.** After 3 min without input in the menu (no game loaded), random game videos play full screen
+**Off by default.** After 5 min without input in the menu (or in the Cocktails app), random game videos play full screen
 with sound; any key or button of any input device (even an unconfigured pad or a keyboard), or plugging one in,
-brings the menu back. Never runs during a game (a game counts as running when a
-`*_libretro.so` is mapped in the RetroArch process). Timers use `/proc/uptime`, so the `fakeclock.sh` jump at
+brings the menu back. A game untouched for 10 min is saved, closed, and resumed at its next launch
+(needs `network_cmd_enable` and `savestate_auto_load`, both in `retroarch-overrides.cfg`); if it cannot be saved, no demo. Timers use `/proc/uptime`, so the `fakeclock.sh` jump at
 boot does not matter.
 
 Setup:
@@ -214,7 +232,7 @@ Other details handled by `attract.sh`:
 - the player's GL path crashes on the Mali-400, so `attract-swrender.cfg` forces software frames
   (`driver_switch_enable=false` + an unknown driver name: `SET_HW_RENDER` is refused, RetroArch falls back to `gl`);
 - each clip is cut at 26 s and `load_dummy_on_core_shutdown=false`, so the bare menu never shows between clips;
-- RetroArch's own screensaver is pushed to 600 s while the demo is enabled;
+- RetroArch's own screensaver is turned off while the demo is enabled;
 - 3 failed clips in a row → switches to a slideshow (3 failed slides → demo disabled) of `/storage/thumbnails/*/Named_Snaps/*.png`;
 - config saved before the demo and restored before the menu comes back; logs in `/storage/logs/attract*.log`;
 - `attract.mode` holds `video` (default) or `slides`; delete it to go back to videos.
